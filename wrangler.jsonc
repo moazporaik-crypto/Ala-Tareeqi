@@ -1,21 +1,12 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ala-tareeqi-admin",
   "main": "src/worker.js",
-  "compatibility_date": "2026-12-14",
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
-  },
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "ala-tareeqi-db",
       "database_id": "df667c99-ae11-42f0-8e93-d517ea5cbc8e"
     }
-  ],
-  "vars": {
-    "APP_ORIGIN": "https://YOUR-WORKER.workers.dev"
-  }
+  ]
 }
