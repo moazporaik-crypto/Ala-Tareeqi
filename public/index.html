@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>على طريقي — اطلب رحلتك</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
+<style>
+:root{--g:#0f7a2c;--g2:#0b5f22;--gl:#eaf6ed;--bg:#f2f3f2;--card:#fff;--fg:#14211a;--mut:#667068;--line:#dfe3df;--sea:#a9d6ee;--land:#eceeea;--road:#fff;--yel:#f6e27a;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--g:#27a24b;--g2:#1c7d39;--gl:#16301e;--bg:#0c110e;--card:#18201a;--fg:#f1f5f2;--mut:#9aa69d;--line:#2a352d;--sea:#16384c;--land:#1c221e;--road:#2d352f;--yel:#6b5f1d}}
+:root[data-theme="dark"]{--g:#27a24b;--g2:#1c7d39;--gl:#16301e;--bg:#0c110e;--card:#18201a;--fg:#f1f5f2;--mut:#9aa69d;--line:#2a352d;--sea:#16384c;--land:#1c221e;--road:#2d352f;--yel:#6b5f1d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font-family:Cairo,Tahoma,Arial,sans-serif;line-height:1.5}
+.app{max-width:440px;min-height:100%;margin:auto;display:flex;flex-direction:column;background:var(--card);padding-top:env(safe-area-inset-top,0px);box-shadow:0 0 0 1px var(--line)}
+header{background:var(--g);color:#fff;border-radius:0 0 28px 28px;padding:12px 16px 14px;position:relative;z-index:2}
+.top{display:flex;align-items:center;justify-content:space-between}
+.ic{width:40px;height:40px;display:grid;place-items:center;background:none;border:0;color:#fff;border-radius:50%;cursor:pointer;position:relative}
+.ic:focus-visible,.swap:focus-visible,.car:focus-visible,.cta:focus-visible,nav button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.ic i{position:absolute;top:6px;right:8px;width:9px;height:9px;background:#ff4538;border-radius:50%}
+.brand{text-align:center;line-height:1.15}
+.brand b{display:block;font-size:1.9rem;font-weight:800}
+.brand span{font-size:.95rem;letter-spacing:.04em}
+.tag{text-align:center;font-size:.9rem;margin-top:6px}
+.map{position:relative;flex:1;min-height:250px;margin-top:-20px;background:var(--sea);overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.bubble{position:absolute;background:var(--card);color:var(--fg);border-radius:12px;padding:4px 12px;font-weight:600;font-size:.85rem;box-shadow:0 2px 8px #0003;text-align:center;line-height:1.3}
+.me{top:26%;left:50%}
+.eta{bottom:20%;left:40%}
+.loc{position:absolute;bottom:14px;left:14px;width:46px;height:46px;border-radius:50%;background:var(--card);border:0;box-shadow:0 2px 8px #0003;display:grid;place-items:center;color:var(--g);cursor:pointer}
+.sheet{background:var(--card);border-radius:24px 24px 0 0;margin-top:-20px;position:relative;z-index:2;padding:8px 14px 12px;box-shadow:0 -4px 14px #0002}
+.grab{width:44px;height:5px;background:var(--line);border-radius:3px;margin:0 auto 10px}
+.route{position:relative;border:1px solid var(--line);border-radius:14px;padding:6px 40px 6px 56px}
+.pt{padding:6px 0;position:relative}
+.pt+.pt{border-top:1px solid var(--line)}
+.pt small{display:block;color:var(--mut);font-size:.82rem}
+.pt b{font-size:1.05rem;font-weight:600}
+.pt::before{content:"";position:absolute;right:-28px;top:50%;width:14px;height:14px;border-radius:50%;background:var(--g);transform:translateY(-50%)}
+.pt.b::before{background:#e53a2f;border-radius:50% 50% 50% 0;transform:translateY(-50%) rotate(-45deg)}
+.swap{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--fg);cursor:pointer;display:grid;place-items:center;box-shadow:0 1px 4px #0002}
+h2{font-size:1.1rem;margin:14px 2px 8px;display:flex;justify-content:space-between;align-items:center}
+.car{direction:ltr;display:flex;align-items:center;gap:8px;width:100%;font:inherit;color:var(--fg);background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:6px 10px;margin-bottom:8px;cursor:pointer}
+.car[aria-pressed="true"]{border:2px solid var(--g);background:var(--gl)}
+.chk{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;background:var(--g);visibility:hidden}
+.car[aria-pressed="true"] .chk{visibility:visible}
+.car svg{width:84px;flex:none}
+.txt{direction:rtl;flex:1;text-align:center;line-height:1.3}
+.txt b{display:block;font-size:1.1rem}
+.txt small{color:var(--mut);font-size:.78rem}
+.pax{color:var(--mut);display:flex;align-items:center;gap:3px;font-weight:600;flex:none}
+.pr{direction:rtl;background:var(--bg);border-radius:12px;padding:4px 10px;text-align:center;min-width:86px;flex:none;line-height:1.3}
+.pr b{display:block;font-size:1.35rem;font-weight:800}
+.pr small{color:var(--mut)}
+.cta{width:100%;font:inherit;font-weight:800;font-size:1.3rem;color:#fff;background:var(--g);border:0;border-radius:999px;padding:12px;margin-top:4px;cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:center}
+.cta:active{background:var(--g2)}
+.msg{min-height:1.4em;text-align:center;color:var(--mut);font-size:.85rem;margin:6px 0 0}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));position:sticky;bottom:0;z-index:3}
+nav button{flex:1;background:none;border:0;font:inherit;font-size:.9rem;color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px}
+nav button[aria-current="page"]{color:var(--g);font-weight:800}
+.welcome{max-width:440px;min-height:100%;margin:auto;display:flex;flex-direction:column;background:var(--card);padding-top:env(safe-area-inset-top,0px);box-shadow:0 0 0 1px var(--line)}
+.welcome header{padding:36px 20px 44px;text-align:center}
+.welcome .brand b{font-size:2.6rem}
+.wbody{padding:22px 18px calc(22px + env(safe-area-inset-bottom,0px));flex:1}
+.wbody h1{font-size:1.5rem;margin:0 0 14px}
+.choice{display:flex;align-items:center;gap:14px;width:100%;font:inherit;color:var(--fg);text-align:right;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;cursor:pointer}
+.choice:hover{border-color:var(--g)}
+.choice:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.choice .em{font-size:2rem;width:56px;height:56px;border-radius:14px;background:var(--gl);display:grid;place-items:center;flex:none}
+.choice b{display:block;font-size:1.2rem}
+.choice small{color:var(--mut)}
+.choice[aria-disabled="true"]{opacity:.55}
+.agree{display:flex;align-items:center;gap:10px;margin:18px 0 6px;font-size:.98rem}
+.agree input{width:24px;height:24px;accent-color:var(--g);flex:none}
+.agree button{font:inherit;font-weight:800;color:var(--g);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.terms{border:1px solid var(--line);border-radius:12px;padding:6px 16px;margin:8px 0;font-size:.92rem;max-height:240px;overflow:auto;background:var(--bg)}
+.terms li{margin:8px 0}
+.werr{color:#d93025;min-height:1.4em;font-size:.92rem;margin:6px 0 0}
+.back{background:none;border:0;color:#fff;font:inherit;font-weight:600;cursor:pointer;padding:0 0 6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="welcome" id="welcome">
+  <header>
+    <div class="brand"><b>على طريقي</b><span>Ala Tareeqi</span></div>
+    <div class="tag">خدمة توصيل أفراد في الإسكندرية والعجمي 📍</div>
+  </header>
+  <div class="wbody">
+    <h1>أهلًا بيك، هتدخل كـ إيه؟</h1>
+    <button class="choice" id="rider-btn"><span class="em">🧍</span><span><b>راكب</b><small>اطلب مشوارك في دقايق</small></span></button>
+    <button class="choice" id="captain-btn"><span class="em">🚗</span><span><b>كابتن</b><small>اشتغل بعربيتك واكسب</small></span></button>
+    <p class="werr" id="werr" role="alert"></p>
+    <label class="agree"><input type="checkbox" id="ok"><span>أوافق على <button type="button" id="tbtn" aria-expanded="false" aria-controls="terms">الشروط والأحكام</button></span></label>
+    <div class="terms" id="terms" hidden>
+      <ol>
+        <li>استخدامك للتطبيق معناه موافقتك على الشروط دي.</li>
+        <li>الحساب شخصي، وبيانات التسجيل لازم تكون صحيحة.</li>
+        <li>الراكب بيلتزم بالسعر المتفق عليه وبالتعامل المحترم مع الكابتن.</li>
+        <li>الكابتن بيرفع مستنداته (بطاقة، رخصة قيادة، رخصة السيارة، صور السيارة)، وبعد ما الإدارة تراجعها وتقبلها يقدر يستلم مشاوير.</li>
+        <li>الإدارة من حقها ترفض أو توقف أي حساب مخالف.</li>
+        <li>بياناتك بتتحفظ وبتتستخدم لتشغيل الخدمة بس.</li>
+      </ol>
+      <p class="hint" style="color:var(--mut);font-size:.82rem">نص تجريبي، لازم يتراجع قانونيًا قبل الإطلاق.</p>
+    </div>
+  </div>
+</div>
+<div class="app" id="app" hidden>
+<header>
+  <div class="top">
+    <button class="ic" aria-label="القائمة"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button class="ic" aria-label="الإشعارات"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3.5a2 2 0 0 0-4 0v.8A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg><i></i></button>
+    <div class="brand"><b>على طريقي</b><span>Ala Tareeqi</span></div>
+    <button class="ic" aria-label="حسابي"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a3.2 3.2 0 1 1 0 6.4A3.2 3.2 0 0 1 12 6zm0 13a8 8 0 0 1-6-2.7c.1-2 4-3.1 6-3.1s5.9 1.1 6 3.1a8 8 0 0 1-6 2.7z"/></svg></button>
+  </div>
+  <div class="tag">خدمة توصيل أفراد في الإسكندرية والعجمي 📍</div>
+</header>
+
+<div class="map" aria-label="خريطة الرحلة">
+  <svg viewBox="0 0 440 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="خريطة مبسطة من موقعك الحالي إلى العجمي">
+    <rect width="440" height="300" fill="var(--sea)"/>
+    <path d="M0 215 Q60 190 130 175 Q200 150 270 135 Q350 110 440 95 L440 300 L0 300Z" fill="var(--land)"/>
+    <g stroke="var(--road)" stroke-width="7" fill="none" stroke-linecap="round">
+      <path d="M40 300 L110 190"/><path d="M160 300 L210 165"/><path d="M290 300 L330 130"/><path d="M400 300 L420 105"/>
+      <path d="M0 250 L440 190"/><path d="M60 280 L440 250"/>
+    </g>
+    <path d="M60 205 Q120 190 175 170 Q215 158 255 168 Q300 182 320 165 Q345 140 380 128" stroke="var(--g)" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <g transform="translate(60 190)"><path d="M0 24C-14 6-16-2-16-10a16 16 0 0 1 32 0C16-2 14 6 0 24z" fill="#e53a2f"/><circle cy="-10" r="5.5" fill="#fff"/></g>
+    <circle cx="380" cy="128" r="22" fill="#1e88e5" opacity=".18"/><circle cx="380" cy="128" r="9" fill="var(--g)" stroke="#fff" stroke-width="3"/>
+    <g transform="translate(190 160)"><rect x="-13" y="-7" width="26" height="12" rx="5" fill="#fff" stroke="#555"/><rect x="-7" y="-11" width="14" height="6" rx="3" fill="#cfd8dc" stroke="#555"/></g>
+    <text x="30" y="226" font-size="15" font-weight="800" fill="var(--fg)" font-family="Cairo,Tahoma,sans-serif">العجمي</text>
+    <text x="220" y="100" text-anchor="middle" font-size="16" font-weight="800" fill="var(--fg)" font-family="Cairo,Tahoma,sans-serif">الإسكندرية</text>
+    <text x="220" y="118" text-anchor="middle" font-size="12" fill="var(--fg)" font-family="Cairo,Tahoma,sans-serif">Alexandria</text>
+  </svg>
+  <div class="bubble me" style="background:var(--g);color:#fff">موقعي الحالي</div>
+  <div class="bubble eta">15 دقيقة<br>(8.4 كم)</div>
+  <button class="loc" aria-label="موقعي"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M3 11 21 3l-8 18-2-8z"/></svg></button>
+</div>
+
+<section class="sheet">
+  <div class="grab"></div>
+  <div class="route">
+    <div class="pt"><small>مكان الانطلاق</small><b id="a">موقعي الحالي - الإسكندرية</b></div>
+    <div class="pt b"><small>الوجهة</small><b id="b">العجمي - الإسكندرية</b></div>
+    <button class="swap" id="swap" aria-label="اعكس الانطلاق والوجهة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg></button>
+  </div>
+
+  <h2>اختر نوع السيارة <span style="color:var(--mut)">ⓘ</span></h2>
+
+  <button class="car" aria-pressed="true" data-n="اقتصادي">
+    <span class="chk">✓</span>
+    <svg viewBox="0 0 90 40"><path d="M6 28c0-5 3-7 9-8l10-9c3-3 8-4 20-4s17 1 21 5l8 8c6 1 9 3 9 8z" fill="#f3f5f4" stroke="#888" stroke-width="1.5"/><path d="M28 12h14v8H22zM46 12h12l6 8H46z" fill="#9fb4c0"/><circle cx="26" cy="30" r="6" fill="#222"/><circle cx="68" cy="30" r="6" fill="#222"/></svg>
+    <span class="txt"><b>اقتصادي</b><small>مناسب لرحلاتك اليومية</small></span>
+    <span class="pax">4 👤</span>
+    <span class="pr"><b>75 ج.م</b><small>15 دقيقة ⏱</small></span>
+  </button>
+  <button class="car" aria-pressed="false" data-n="مريح">
+    <span class="chk">✓</span>
+    <svg viewBox="0 0 90 40"><path d="M6 29c0-6 2-8 8-9l8-12c3-3 8-4 24-4 14 0 22 1 26 7l6 9c6 1 8 3 8 9z" fill="#f3f5f4" stroke="#888" stroke-width="1.5"/><path d="M26 11h16v9H21zM46 11h14l6 9H46z" fill="#9fb4c0"/><circle cx="26" cy="31" r="6.5" fill="#222"/><circle cx="68" cy="31" r="6.5" fill="#222"/></svg>
+    <span class="txt"><b>مريح</b><small>مساحة أكبر وراحة أكثر</small></span>
+    <span class="pax">4 👤</span>
+    <span class="pr"><b>100 ج.م</b><small>14 دقيقة ⏱</small></span>
+  </button>
+  <button class="car" aria-pressed="false" data-n="عائلي">
+    <span class="chk">✓</span>
+    <svg viewBox="0 0 90 40"><path d="M5 30V16c0-4 2-6 6-7l20-3h34c6 0 10 3 12 9l4 8c3 1 4 3 4 7z" fill="#f3f5f4" stroke="#888" stroke-width="1.5"/><path d="M14 11h12v9H12zM30 11h14v9H30zM48 11h14v9H48z" fill="#4b5a63"/><circle cx="24" cy="31" r="6.5" fill="#222"/><circle cx="68" cy="31" r="6.5" fill="#222"/></svg>
+    <span class="txt"><b>عائلي</b><small>مناسب للعائلات والرحلات الجماعية</small></span>
+    <span class="pax">6 👤</span>
+    <span class="pr"><b>140 ج.م</b><small>16 دقيقة ⏱</small></span>
+  </button>
+
+  <button class="cta" id="book">اطلب رحلتك <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M5 11l1.6-4.4A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.6L19 11a2 2 0 0 1 2 2v4h-2v1.5a1.5 1.5 0 0 1-3 0V17H8v1.5a1.5 1.5 0 0 1-3 0V17H3v-4a2 2 0 0 1 2-2zm2.2 0h9.6l-1-3H8.2zM6.5 14a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm11 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg></button>
+  <p class="msg" id="msg" role="status"></p>
+</section>
+
+<nav aria-label="التنقل الرئيسي">
+  <button aria-current="page"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg>الرئيسية</button>
+  <button><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>رحلاتي</button>
+  <button><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg>المفضلة</button>
+  <button><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.6-7 8-7s8 2.5 8 7z"/></svg>حسابي</button>
+</nav>
+</div>
+<script>
+(function(){
+  var cars=document.querySelectorAll('.car'),msg=document.getElementById('msg'),sel='اقتصادي';
+  cars.forEach(function(c){c.addEventListener('click',function(){
+    cars.forEach(function(x){x.setAttribute('aria-pressed','false')});
+    c.setAttribute('aria-pressed','true');sel=c.dataset.n;msg.textContent='';
+  })});
+  document.getElementById('swap').addEventListener('click',function(){
+    var a=document.getElementById('a'),b=document.getElementById('b'),t=a.textContent;
+    a.textContent=b.textContent;b.textContent=t;
+  });
+  document.getElementById('book').addEventListener('click',function(){
+    msg.textContent='تم اختيار سيارة '+sel+'. ده شكل تجريبي، والربط بالكباتن هييجي في الخطوات الجاية.';
+  });
+})();
+</script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var ok=$('ok'),werr=$('werr'),terms=$('terms'),tbtn=$('tbtn');
+  function sync(){var d=!ok.checked;$('rider-btn').setAttribute('aria-disabled',d);$('captain-btn').setAttribute('aria-disabled',d)}
+  sync();
+  ok.addEventListener('change',function(){sync();if(ok.checked)werr.textContent=''});
+  tbtn.addEventListener('click',function(){var h=terms.hidden;terms.hidden=!h;tbtn.setAttribute('aria-expanded',String(h))});
+  function need(){if(!ok.checked){werr.textContent='لازم توافق على الشروط والأحكام الأول.';return true}return false}
+  $('rider-btn').addEventListener('click',function(){
+    if(need())return;
+    $('welcome').hidden=true;$('app').hidden=false;window.scrollTo(0,0);
+  });
+  $('captain-btn').addEventListener('click',function(){
+    if(need())return;
+    werr.textContent='تطبيق الكابتن هييجي في الخطوة الجاية.';
+  });
+})();
+</script>
+</body>
+  </html>
