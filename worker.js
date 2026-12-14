@@ -1,5 +1,4 @@
-// على طريقي: API للتسجيل وتسجيل الدخول (Cloudflare Worker + D1)
-// المسارات: POST /api/register · POST /api/login · GET /api/me
+// على طريقي: API للتسجيل وتسجيل الدخول وتسجيل الكابتن (Cloudflare Worker + D1)
 
 const enc = new TextEncoder();
 const TOKEN_DAYS = 7;
@@ -140,6 +139,111 @@ async function me(request, env) {
   return json({ user: { ...user, is_admin: !!user.is_admin }, captain: captain || null });
 }
 
+// ===== تسجيل الكابتن =====
+const DOC_TYPES = ["photo", "id_card", "driver_license", "car_license", "car_front", "car_back", "car_interior", "criminal_record"];
+const MAX_DOC_BYTES = 600 * 1024;
+
+async function authUserId(request, env) {
+  const auth = request.headers.get("authorization") || "";
+  const payload = await verifyToken(auth.replace(/^Bearer\s+/i, ""), env.JWT_SECRET);
+  if (!payload) return null;
+  const u = await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(payload.sub).first();
+  return u ? u.id : null;
+}
+
+function imageMime(b) {
+  if (b.length < 12) return null;
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return "image/webp";
+  return null;
+}
+
+function toB64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+function requiredDocs(p) {
+  return DOC_TYPES.filter((t) => t !== "criminal_record" || (p && !p.pledge_signed));
+}
+
+async function captainProfile(request, env) {
+  const uid = await authUserId(request, env);
+  if (!uid) return fail(401, "سجّل دخول الأول.");
+  const b = await readJson(request);
+  if (!b) return fail(400, "البيانات مش مفهومة.");
+  const carModel = String(b.car_model || "").trim();
+  const carPlate = String(b.car_plate || "").trim();
+  if (carModel.length < 2 || carModel.length > 60) return fail(400, "اكتب موديل العربية.");
+  if (carPlate.length < 3 || carPlate.length > 20) return fail(400, "اكتب رقم لوحة العربية.");
+  if (b.criminal_record !== "have" && b.criminal_record !== "pledge") return fail(400, "اختار وضع الفيش الجنائي.");
+
+  const existing = await env.DB.prepare("SELECT status FROM captain_profiles WHERE user_id = ?").bind(uid).first();
+  if (existing && existing.status === "approved") return fail(409, "حسابك متقبل بالفعل.");
+
+  const pledge = b.criminal_record === "pledge" ? 1 : 0;
+  const deadline = pledge ? new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10) : null;
+  await env.DB.prepare(
+    "INSERT INTO captain_profiles (user_id, car_model, car_plate, pledge_signed, criminal_record_deadline) VALUES (?, ?, ?, ?, ?) " +
+      "ON CONFLICT(user_id) DO UPDATE SET car_model = excluded.car_model, car_plate = excluded.car_plate, " +
+      "pledge_signed = excluded.pledge_signed, " +
+      "criminal_record_deadline = CASE WHEN excluded.pledge_signed = 1 THEN COALESCE(captain_profiles.criminal_record_deadline, excluded.criminal_record_deadline) ELSE NULL END, " +
+      "status = 'pending', reject_reason = NULL, submitted_at = NULL"
+  ).bind(uid, carModel, carPlate, pledge, deadline).run();
+  return json({ ok: true });
+}
+
+async function captainDoc(request, env, type) {
+  if (!DOC_TYPES.includes(type)) return fail(404, "نوع المستند مش معروف.");
+  const uid = await authUserId(request, env);
+  if (!uid) return fail(401, "سجّل دخول الأول.");
+  const prof = await env.DB.prepare("SELECT status FROM captain_profiles WHERE user_id = ?").bind(uid).first();
+  if (!prof) return fail(400, "اكمل بيانات العربية الأول.");
+  if (prof.status === "approved") return fail(409, "حسابك متقبل بالفعل.");
+
+  if (Number(request.headers.get("content-length") || 0) > MAX_DOC_BYTES) return fail(413, "الصورة كبيرة، جرّب صورة أصغر.");
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (!bytes.length) return fail(400, "مفيش صورة مرفوعة.");
+  if (bytes.length > MAX_DOC_BYTES) return fail(413, "الصورة كبيرة، جرّب صورة أصغر.");
+  const mime = imageMime(bytes);
+  if (!mime) return fail(400, "الملف لازم يكون صورة (JPG أو PNG أو WebP).");
+
+  const id = crypto.randomUUID();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM captain_documents WHERE user_id = ? AND doc_type = ?").bind(uid, type),
+    env.DB.prepare("INSERT INTO captain_documents (id, user_id, doc_type, file_key, mime, size, data) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(id, uid, type, "d1:" + id, mime, bytes.length, toB64(bytes)),
+    env.DB.prepare("UPDATE captain_profiles SET submitted_at = NULL WHERE user_id = ?").bind(uid),
+  ]);
+  return json({ ok: true, doc_type: type, size: bytes.length });
+}
+
+async function captainStatus(request, env) {
+  const uid = await authUserId(request, env);
+  if (!uid) return fail(401, "سجّل دخول الأول.");
+  const profile = await env.DB.prepare(
+    "SELECT status, reject_reason, car_model, car_plate, pledge_signed, criminal_record_deadline, submitted_at FROM captain_profiles WHERE user_id = ?"
+  ).bind(uid).first();
+  const docs = await env.DB.prepare("SELECT doc_type, size FROM captain_documents WHERE user_id = ?").bind(uid).all();
+  return json({ profile: profile || null, documents: docs.results || [], required: requiredDocs(profile) });
+}
+
+async function captainSubmit(request, env) {
+  const uid = await authUserId(request, env);
+  if (!uid) return fail(401, "سجّل دخول الأول.");
+  const prof = await env.DB.prepare("SELECT status, pledge_signed FROM captain_profiles WHERE user_id = ?").bind(uid).first();
+  if (!prof) return fail(400, "اكمل بيانات العربية الأول.");
+  if (prof.status === "approved") return fail(409, "حسابك متقبل بالفعل.");
+  const docs = await env.DB.prepare("SELECT doc_type FROM captain_documents WHERE user_id = ?").bind(uid).all();
+  const have = new Set((docs.results || []).map((d) => d.doc_type));
+  const missing = requiredDocs(prof).filter((t) => !have.has(t));
+  if (missing.length) return json({ error: "لسه ناقص مستندات.", missing }, 400);
+  await env.DB.prepare("UPDATE captain_profiles SET submitted_at = datetime('now'), status = 'pending', reject_reason = NULL WHERE user_id = ?").bind(uid).run();
+  return json({ ok: true });
+}
+
 export default {
   async fetch(request, env) {
     if (!env.JWT_SECRET) return fail(500, "السيرفر مش متظبط (JWT_SECRET ناقص).");
@@ -149,6 +253,11 @@ export default {
       if (route === "POST /api/register") return await register(request, env);
       if (route === "POST /api/login") return await login(request, env);
       if (route === "GET /api/me") return await me(request, env);
+      if (route === "POST /api/captain/profile") return await captainProfile(request, env);
+      if (route === "GET /api/captain/status") return await captainStatus(request, env);
+      if (route === "POST /api/captain/submit") return await captainSubmit(request, env);
+      const dm = pathname.match(/^\/api\/captain\/doc\/([a-z_]+)$/);
+      if (dm && request.method === "PUT") return await captainDoc(request, env, dm[1]);
       return fail(404, "المسار ده مش موجود.");
     } catch (e) {
       console.error(e);
