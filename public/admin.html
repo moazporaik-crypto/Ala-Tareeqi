@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>لوحة الإدارة — على طريقي</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
+<style>
+:root{--g:#0f7a2c;--gl:#eaf6ed;--bg:#f2f3f2;--card:#fff;--fg:#14211a;--mut:#667068;--line:#dfe3df;--red:#d93025;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--g:#27a24b;--gl:#16301e;--bg:#0c110e;--card:#18201a;--fg:#f1f5f2;--mut:#9aa69d;--line:#2a352d;--red:#ff6b5e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Cairo,Tahoma,Arial,sans-serif;line-height:1.5;padding-top:env(safe-area-inset-top,0px)}
+.wrap{max-width:560px;margin:auto;min-height:100vh;background:var(--card);box-shadow:0 0 0 1px var(--line);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+header{background:var(--g);color:#fff;border-radius:0 0 24px 24px;padding:16px;display:flex;align-items:center;justify-content:space-between}
+header b{font-size:1.3rem}
+header button{background:none;border:1px solid #fff8;color:#fff;font:inherit;border-radius:999px;padding:4px 14px;cursor:pointer}
+.body{padding:16px}
+label{display:block;font-weight:600;font-size:.92rem;margin:10px 0 0}
+input,textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:2px solid transparent;border-radius:10px;padding:12px}
+input:focus,textarea:focus{outline:none;border-color:var(--g)}
+.btn{display:block;width:100%;font:inherit;font-weight:800;font-size:1.1rem;color:#fff;background:var(--g);border:0;border-radius:999px;padding:11px;cursor:pointer;margin-top:10px}
+.btn.red{background:var(--red)}
+.btn.alt{background:var(--gl);color:var(--g)}
+.btn:disabled{opacity:.55}
+.btn:focus-visible,.tab:focus-visible,.item:focus-visible{outline:3px solid #f6e27a;outline-offset:2px}
+.err{color:var(--red);min-height:1.4em;font-size:.92rem;margin:8px 0 0}
+.tabs{display:flex;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:12px}
+.tab{flex:1;font:inherit;font-weight:600;color:var(--fg);background:none;border:0;border-radius:9px;padding:9px 4px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--card);color:var(--g);box-shadow:0 1px 4px #0002}
+.item{display:block;width:100%;text-align:right;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px;cursor:pointer}
+.item b{display:block}
+.item small{color:var(--mut)}
+.empty{color:var(--mut);text-align:center;padding:30px 0}
+.kv{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:7px 0}
+.kv span:first-child{color:var(--mut)}
+.badge{display:inline-block;border-radius:999px;padding:2px 12px;font-weight:600;font-size:.85rem;background:var(--gl);color:var(--g)}
+.badge.red{background:#d9302522;color:var(--red)}
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.doc{border:1px solid var(--line);border-radius:12px;padding:6px;text-align:center;font-size:.85rem}
+.doc img{display:block;width:100%;height:110px;object-fit:cover;border-radius:8px;background:var(--bg);cursor:zoom-in;margin-bottom:4px}
+.doc.miss{color:var(--mut);padding:30px 6px}
+h3{font-size:1.05rem;margin:16px 0 6px}
+#viewer{position:fixed;inset:0;background:#000d;z-index:9;display:grid;place-items:center;padding:12px;cursor:zoom-out}
+#viewer img{max-width:100%;max-height:100%;border-radius:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><b>لوحة الإدارة</b><button id="out" type="button" hidden>خروج</button></header>
+
+  <div class="body" id="login">
+    <p>سجّل دخول بحساب الإدارة.</p>
+    <form id="lf" novalidate>
+      <label>اليوزر<input id="u" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label>الباسورد<input id="p" type="password" autocomplete="current-password"></label>
+      <p class="err" id="le" role="alert"></p>
+      <button class="btn" id="lb" type="submit">دخول</button>
+    </form>
+  </div>
+
+  <div class="body" id="main" hidden>
+    <div id="listview">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-s="pending" aria-selected="true">قيد المراجعة</button>
+        <button class="tab" role="tab" data-s="approved" aria-selected="false">مقبول</button>
+        <button class="tab" role="tab" data-s="rejected" aria-selected="false">مرفوض</button>
+      </div>
+      <p class="err" id="me" role="alert"></p>
+      <div id="list"></div>
+    </div>
+    <div id="detail" hidden></div>
+  </div>
+</div>
+<div id="viewer" hidden><img alt="المستند"></div>
+
+<script>
+(function () {
+  var TK = "ala_token";
+  var LBL = {
+    photo: "صورة شخصية", id_card: "بطاقة الرقم القومي", driver_license: "رخصة القيادة",
+    car_license: "رخصة السيارة", car_front: "السيارة من الأمام", car_back: "السيارة من الخلف",
+    car_interior: "السيارة من الداخل", criminal_record: "الفيش الجنائي"
+  };
+  var ORDER = ["photo", "id_card", "driver_license", "car_license", "car_front", "car_back", "car_interior", "criminal_record"];
+  var $ = function (id) { return document.getElementById(id); };
+  var status = "pending", urls = [];
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function tok() { try { return localStorage.getItem(TK); } catch (e) { return null; } }
+  function setTok(t) { try { if (t) localStorage.setItem(TK, t); else localStorage.removeItem(TK); } catch (e) {} }
+
+  function api(path, method, body, asBlob) {
+    var h = {};
+    if (tok()) h.authorization = "Bearer " + tok();
+    if (body) h["content-type"] = "application/json";
+    return fetch(path, { method: method || "GET", headers: h, body: body ? JSON.stringify(body) : undefined })
+      .catch(function () { throw new Error("مفيش اتصال بالسيرفر."); })
+      .then(function (res) {
+        if (res.ok && asBlob) return res.blob();
+        return res.json().catch(function () { return {}; }).then(function (d) {
+          if (!res.ok) { var e = new Error(d.error || "حصل خطأ."); e.status = res.status; throw e; }
+          return d;
+        });
+      });
+  }
+
+  function showLogin(msg) {
+    setTok(null);
+    $("login").hidden = false;
+    $("main").hidden = true;
+    $("out").hidden = true;
+    $("le").textContent = msg || "";
+  }
+  function showMain() {
+    $("login").hidden = true;
+    $("main").hidden = false;
+    $("out").hidden = false;
+    loadList();
+  }
+  function fail(ex, box) {
+    if (ex.status === 401) { showLogin("سجّل دخول تاني."); return; }
+    if (ex.status === 403) { showLogin("الحساب ده مش حساب إدارة."); return; }
+    box.textContent = ex.message;
+  }
+
+  $("lf").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var u = $("u").value.trim().toLowerCase(), p = $("p").value;
+    $("le").textContent = "";
+    if (!u || !p) { $("le").textContent = "اكتب اليوزر والباسورد."; return; }
+    $("lb").disabled = true;
+    api("/api/login", "POST", { username: u, password: p }).then(function (d) {
+      if (!d.user.is_admin) throw new Error("الحساب ده مش حساب إدارة.");
+      setTok(d.token);
+      $("p").value = "";
+      showMain();
+    }).catch(function (ex) { $("le").textContent = ex.message; })
+      .then(function () { $("lb").disabled = false; });
+  });
+  $("out").addEventListener("click", function () { showLogin(""); });
+
+  document.querySelectorAll(".tab").forEach(function (t) {
+    t.addEventListener("click", function () {
+      status = t.dataset.s;
+      document.querySelectorAll(".tab").forEach(function (x) { x.setAttribute("aria-selected", String(x === t)); });
+      loadList();
+    });
+  });
+
+  function fmt(s) { return s ? s.replace("T", " ").slice(0, 16) + " UTC" : "—"; }
+
+  function loadList() {
+    $("detail").hidden = true;
+    $("listview").hidden = false;
+    $("me").textContent = "";
+    var list = $("list");
+    list.textContent = "";
+    list.appendChild(el("p", "empty", "جاري التحميل..."));
+    api("/api/admin/captains?status=" + status).then(function (d) {
+      list.textContent = "";
+      if (!d.captains.length) { list.appendChild(el("p", "empty", "مفيش طلبات هنا.")); return; }
+      d.captains.forEach(function (c) {
+        var b = el("button", "item");
+        b.type = "button";
+        b.appendChild(el("b", null, c.full_name));
+        b.appendChild(el("small", null, c.car_model + " · " + c.car_plate + " · " + c.phone));
+        b.appendChild(el("small", null, " — " + fmt(c.submitted_at)));
+        b.addEventListener("click", function () { openDetail(c.user_id); });
+        list.appendChild(b);
+      });
+    }).catch(function (ex) { list.textContent = ""; fail(ex, $("me")); });
+  }
+
+  function freeUrls() { urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = []; }
+
+  function openDetail(id) {
+    var box = $("detail");
+    $("listview").hidden = true;
+    box.hidden = false;
+    box.textContent = "";
+    box.appendChild(el("p", "empty", "جاري التحميل..."));
+    api("/api/admin/captain/" + id).then(function (d) { renderDetail(d, id); })
+      .catch(function (ex) { box.textContent = ""; var er = el("p", "err"); box.appendChild(er); fail(ex, er); addBack(box); });
+  }
+
+  function addBack(box) {
+    var b = el("button", "btn alt", "رجوع للقايمة");
+    b.type = "button";
+    b.addEventListener("click", function () { freeUrls(); loadList(); });
+    box.appendChild(b);
+  }
+
+  function kv(box, k, v) {
+    var r = el("div", "kv");
+    r.appendChild(el("span", null, k));
+    r.appendChild(el("span", null, v));
+    box.appendChild(r);
+  }
+
+  function renderDetail(d, id) {
+    var c = d.captain, box = $("detail");
+    freeUrls();
+    box.textContent = "";
+    var st = el("span", "badge" + (c.status === "rejected" ? " red" : ""),
+      c.status === "approved" ? "مقبول" : c.status === "rejected" ? "مرفوض" : "قيد المراجعة");
+    var h = el("h3", null, c.full_name + " ");
+    h.appendChild(st);
+    box.appendChild(h);
+    kv(box, "اليوزر", c.username);
+    kv(box, "الموبايل", c.phone);
+    kv(box, "العربية", c.car_model + " — " + c.car_plate);
+    kv(box, "اتبعت للمراجعة", fmt(c.submitted_at));
+    kv(box, "الفيش الجنائي", c.pledge_signed ? "تعهد لحد " + (c.criminal_record_deadline || "—") : "هيرفع صورته");
+    if (c.reject_reason) kv(box, "سبب الرفض", c.reject_reason);
+
+    box.appendChild(el("h3", null, "المستندات"));
+    var grid = el("div", "docs");
+    var byType = {};
+    d.documents.forEach(function (x) { byType[x.doc_type] = x; });
+    ORDER.forEach(function (t) {
+      if (t === "criminal_record" && c.pledge_signed && !byType[t]) return;
+      var cell = el("div", "doc");
+      var doc = byType[t];
+      if (!doc) { cell.className = "doc miss"; cell.textContent = LBL[t] + ": ناقص"; grid.appendChild(cell); return; }
+      var img = el("img");
+      img.alt = LBL[t];
+      cell.appendChild(img);
+      cell.appendChild(el("span", null, LBL[t]));
+      grid.appendChild(cell);
+      api("/api/admin/doc/" + doc.id, "GET", null, true).then(function (blob) {
+        var u = URL.createObjectURL(blob);
+        urls.push(u);
+        img.src = u;
+        img.addEventListener("click", function () { $("viewer").firstElementChild.src = u; $("viewer").hidden = false; });
+      }).catch(function () { img.alt = "تعذر تحميل الصورة"; });
+    });
+    box.appendChild(grid);
+
+    var er = el("p", "err");
+    er.setAttribute("role", "alert");
+    box.appendChild(er);
+
+    function send(action, reason, btn) {
+      er.textContent = "";
+      btn.disabled = true;
+      api("/api/admin/captain/" + id + "/review", "POST", { action: action, reason: reason }).then(function () {
+        status = action === "approve" ? "approved" : "rejected";
+        document.querySelectorAll(".tab").forEach(function (x) { x.setAttribute("aria-selected", String(x.dataset.s === status)); });
+        freeUrls();
+        loadList();
+      }).catch(function (ex) { btn.disabled = false; fail(ex, er); });
+    }
+
+    if (c.status !== "approved") {
+      var ok = el("button", "btn", "قبول الكابتن");
+      ok.type = "button";
+      ok.addEventListener("click", function () { send("approve", null, ok); });
+      box.appendChild(ok);
+    }
+    var rj = el("button", "btn red", c.status === "rejected" ? "تغيير سبب الرفض" : "رفض الطلب");
+    rj.type = "button";
+    box.appendChild(rj);
+    var form = el("div");
+    form.hidden = true;
+    var ta = el("textarea");
+    ta.rows = 3;
+    ta.maxLength = 200;
+    ta.placeholder = "اكتب سبب الرفض (هيظهر للكابتن)";
+    ta.setAttribute("aria-label", "سبب الرفض");
+    var cf = el("button", "btn red", "تأكيد الرفض");
+    cf.type = "button";
+    cf.addEventListener("click", function () { send("reject", ta.value.trim(), cf); });
+    form.appendChild(ta);
+    form.appendChild(cf);
+    box.appendChild(form);
+    rj.addEventListener("click", function () { form.hidden = !form.hidden; if (!form.hidden) ta.focus(); });
+    addBack(box);
+  }
+
+  $("viewer").addEventListener("click", function () { $("viewer").hidden = true; });
+
+  if (tok()) {
+    api("/api/me").then(function (d) {
+      if (d.user.is_admin) showMain(); else showLogin("الحساب ده مش حساب إدارة.");
+    }).catch(function () { showLogin(""); });
+  }
+})();
+</script>
+</body>
+</html>
