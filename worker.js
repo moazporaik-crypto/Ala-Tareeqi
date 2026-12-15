@@ -1,4 +1,4 @@
-// على طريقي: API للتسجيل وتسجيل الدخول وتسجيل الكابتن (Cloudflare Worker + D1)
+// على طريقي: API للتسجيل وتسجيل الدخول وتسجيل الكابتن ولوحة الإدارة (Cloudflare Worker + D1)
 
 const enc = new TextEncoder();
 const TOKEN_DAYS = 7;
@@ -244,10 +244,82 @@ async function captainSubmit(request, env) {
   return json({ ok: true });
 }
 
+// ===== لوحة الإدارة =====
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
+async function adminRoute(request, env, url) {
+  const uid = await authUserId(request, env);
+  if (!uid) return fail(401, "سجّل دخول الأول.");
+  const adm = await env.DB.prepare("SELECT is_admin FROM users WHERE id = ?").bind(uid).first();
+  if (!adm || !adm.is_admin) return fail(403, "الصفحة دي للإدارة بس.");
+  const { pathname } = url;
+  const method = request.method;
+  let m;
+
+  if (method === "GET" && pathname === "/api/admin/captains") {
+    const status = url.searchParams.get("status") || "pending";
+    if (!["pending", "approved", "rejected"].includes(status)) return fail(400, "حالة غير معروفة.");
+    const rows = await env.DB.prepare(
+      "SELECT cp.user_id, u.full_name, u.phone, cp.car_model, cp.car_plate, cp.status, cp.submitted_at, " +
+        "(SELECT COUNT(*) FROM captain_documents d WHERE d.user_id = cp.user_id) AS doc_count " +
+        "FROM captain_profiles cp JOIN users u ON u.id = cp.user_id " +
+        "WHERE cp.status = ? AND (? <> 'pending' OR cp.submitted_at IS NOT NULL) " +
+        "ORDER BY COALESCE(cp.submitted_at, cp.created_at) DESC LIMIT 200"
+    ).bind(status, status).all();
+    return json({ captains: rows.results || [] });
+  }
+
+  if (method === "GET" && (m = pathname.match(new RegExp("^/api/admin/captain/(" + UUID + ")$")))) {
+    const prof = await env.DB.prepare(
+      "SELECT cp.user_id, u.full_name, u.username, u.phone, cp.car_model, cp.car_plate, cp.status, cp.reject_reason, " +
+        "cp.pledge_signed, cp.criminal_record_deadline, cp.submitted_at, cp.reviewed_at " +
+        "FROM captain_profiles cp JOIN users u ON u.id = cp.user_id WHERE cp.user_id = ?"
+    ).bind(m[1]).first();
+    if (!prof) return fail(404, "الكابتن مش موجود.");
+    const docs = await env.DB.prepare("SELECT id, doc_type, size FROM captain_documents WHERE user_id = ?").bind(m[1]).all();
+    return json({ captain: prof, documents: docs.results || [] });
+  }
+
+  if (method === "GET" && (m = pathname.match(new RegExp("^/api/admin/doc/(" + UUID + ")$")))) {
+    const d = await env.DB.prepare("SELECT mime, data FROM captain_documents WHERE id = ?").bind(m[1]).first();
+    if (!d) return fail(404, "المستند مش موجود.");
+    const bytes = Uint8Array.from(atob(d.data), (c) => c.charCodeAt(0));
+    return new Response(bytes, {
+      headers: { "content-type": d.mime, "cache-control": "private, no-store", "x-content-type-options": "nosniff" },
+    });
+  }
+
+  if (method === "POST" && (m = pathname.match(new RegExp("^/api/admin/captain/(" + UUID + ")/review$")))) {
+    const b = await readJson(request);
+    if (!b) return fail(400, "البيانات مش مفهومة.");
+    const prof = await env.DB.prepare("SELECT status, submitted_at FROM captain_profiles WHERE user_id = ?").bind(m[1]).first();
+    if (!prof) return fail(404, "الكابتن مش موجود.");
+    if (b.action === "approve") {
+      if (!prof.submitted_at) return fail(409, "الكابتن لسه ما بعتش طلبه للمراجعة.");
+      await env.DB.prepare(
+        "UPDATE captain_profiles SET status = 'approved', reject_reason = NULL, reviewed_by = ?, reviewed_at = datetime('now') WHERE user_id = ?"
+      ).bind(uid, m[1]).run();
+      return json({ ok: true, status: "approved" });
+    }
+    if (b.action === "reject") {
+      const reason = String(b.reason || "").trim();
+      if (reason.length < 3 || reason.length > 200) return fail(400, "اكتب سبب الرفض (من 3 لـ 200 حرف).");
+      await env.DB.prepare(
+        "UPDATE captain_profiles SET status = 'rejected', reject_reason = ?, reviewed_by = ?, reviewed_at = datetime('now') WHERE user_id = ?"
+      ).bind(reason, uid, m[1]).run();
+      return json({ ok: true, status: "rejected" });
+    }
+    return fail(400, "إجراء غير معروف.");
+  }
+
+  return fail(404, "المسار ده مش موجود.");
+}
+
 export default {
   async fetch(request, env) {
     if (!env.JWT_SECRET) return fail(500, "السيرفر مش متظبط (JWT_SECRET ناقص).");
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
     const route = `${request.method} ${pathname}`;
     try {
       if (route === "POST /api/register") return await register(request, env);
@@ -258,6 +330,7 @@ export default {
       if (route === "POST /api/captain/submit") return await captainSubmit(request, env);
       const dm = pathname.match(/^\/api\/captain\/doc\/([a-z_]+)$/);
       if (dm && request.method === "PUT") return await captainDoc(request, env, dm[1]);
+      if (pathname.startsWith("/api/admin/")) return await adminRoute(request, env, url);
       return fail(404, "المسار ده مش موجود.");
     } catch (e) {
       console.error(e);
