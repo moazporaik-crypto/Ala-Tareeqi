@@ -1,4 +1,4 @@
-// على طريقي: API للتسجيل وتسجيل الدخول وتسجيل الكابتن ولوحة الإدارة (Cloudflare Worker + D1)
+// على طريقي: API للتسجيل وتسجيل الدخول وتسجيل الكابتن ولوحة الإدارة والمشاوير (Cloudflare Worker + D1)
 
 const enc = new TextEncoder();
 const TOKEN_DAYS = 7;
@@ -331,6 +331,7 @@ export default {
       const dm = pathname.match(/^\/api\/captain\/doc\/([a-z_]+)$/);
       if (dm && request.method === "PUT") return await captainDoc(request, env, dm[1]);
       if (pathname.startsWith("/api/admin/")) return await adminRoute(request, env, url);
+      const trips = await (await import("./trips.js")).handleTrips(request, env, url, { json, fail, readJson, authUserId }); if (trips) return trips;
       return fail(404, "المسار ده مش موجود.");
     } catch (e) {
       console.error(e);
