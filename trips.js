@@ -77,6 +77,16 @@ export async function handleTrips(request, env, url, h) {
   }
 
   // ===== الراكب =====
+  if (method === "GET" && pathname === "/api/trips/history") {
+    const rows = await env.DB.prepare(
+      "SELECT t.id, t.status, t.pickup_text, t.dest_text, t.car_type, t.price_egp, t.distance_km, t.created_at, t.updated_at, " +
+        "CASE WHEN t.status = 'completed' THEN u.full_name END AS captain_name " +
+        "FROM trips t LEFT JOIN users u ON u.id = t.captain_id " +
+        "WHERE t.rider_id = ? AND t.status IN ('completed','cancelled') ORDER BY t.created_at DESC LIMIT 30"
+    ).bind(uid).all();
+    return json({ trips: rows.results || [] });
+  }
+
   if (method === "POST" && pathname === "/api/trips") {
     const b = await readJson(request);
     if (!b) return fail(400, "البيانات مش مفهومة.");
@@ -127,6 +137,19 @@ export async function handleTrips(request, env, url, h) {
   if (pathname.startsWith("/api/captain/trips")) {
     const cp = await env.DB.prepare("SELECT status FROM captain_profiles WHERE user_id = ?").bind(uid).first();
     if (!cp || cp.status !== "approved") return fail(403, "حسابك لسه ما اتقبلش ككابتن.");
+
+    if (method === "GET" && pathname === "/api/captain/trips/history") {
+      const rows = await env.DB.prepare(
+        "SELECT t.id, t.status, t.pickup_text, t.dest_text, t.car_type, t.price_egp, t.distance_km, t.created_at, t.updated_at, " +
+          "substr(u.full_name, 1, instr(u.full_name || ' ', ' ') - 1) AS rider_first " +
+          "FROM trips t JOIN users u ON u.id = t.rider_id " +
+          "WHERE t.captain_id = ? AND t.status = 'completed' ORDER BY t.updated_at DESC LIMIT 30"
+      ).bind(uid).all();
+      const sum = await env.DB.prepare(
+        "SELECT COUNT(*) AS completed, COALESCE(SUM(price_egp), 0) AS earnings FROM trips WHERE captain_id = ? AND status = 'completed'"
+      ).bind(uid).first();
+      return json({ trips: rows.results || [], summary: sum });
+    }
 
     if (method === "GET" && pathname === "/api/captain/trips") {
       const act = await env.DB.prepare(
