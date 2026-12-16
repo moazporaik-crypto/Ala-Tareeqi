@@ -1,4 +1,6 @@
-// على طريقي: المشاوير (طلب الراكب، قبول الكابتن، متابعة، إنهاء) + حساب السعر من المسافة
+// على طريقي: المشاوير (طلب الراكب، قبول الكابتن، متابعة، إنهاء) + حساب السعر من المسافة + التنبيهات
+import { getVapid, validEndpoint, notifyCaptains } from "./push.js";
+
 const PRICES = { economy: 75, comfort: 100, family: 140 }; // احتياطي لو العميل القديم ما بعتش إحداثيات
 const RATES = {
   economy: { base: 15, km: 6, min: 30 },
@@ -66,11 +68,36 @@ export async function handleTrips(request, env, url, h) {
   const { json, fail, readJson, authUserId } = h;
   const { pathname } = url;
   const method = request.method;
-  if (!(pathname === "/api/trips" || pathname === "/api/quote" || pathname.startsWith("/api/trips/") || pathname.startsWith("/api/captain/trips"))) return null;
+  if (!(pathname === "/api/trips" || pathname === "/api/quote" || pathname.startsWith("/api/push/") || pathname.startsWith("/api/trips/") || pathname.startsWith("/api/captain/trips"))) return null;
 
   const uid = await authUserId(request, env);
   if (!uid) return fail(401, "سجّل دخول الأول.");
   let m;
+
+  // ===== التنبيهات =====
+  if (method === "GET" && pathname === "/api/push/key") {
+    return json({ key: (await getVapid(env)).publicKey });
+  }
+  if (method === "POST" && (pathname === "/api/push/subscribe" || pathname === "/api/push/unsubscribe")) {
+    const b = await readJson(request);
+    const endpoint = String((b && b.endpoint) || "");
+    if (pathname === "/api/push/unsubscribe") {
+      await env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?").bind(endpoint, uid).run();
+      return json({ ok: true });
+    }
+    if (!validEndpoint(endpoint)) return fail(400, "عنوان التنبيهات غير مدعوم.");
+    const cap = await env.DB.prepare("SELECT status FROM captain_profiles WHERE user_id = ?").bind(uid).first();
+    if (!cap || cap.status !== "approved") return fail(403, "التنبيهات للكباتن المقبولين بس.");
+    await env.DB.prepare(
+      "INSERT INTO push_subscriptions (endpoint, user_id) VALUES (?, ?) " +
+        "ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, created_at = datetime('now')"
+    ).bind(endpoint, uid).run();
+    await env.DB.prepare(
+      "DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint NOT IN " +
+        "(SELECT endpoint FROM push_subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT 5)"
+    ).bind(uid, uid).run();
+    return json({ ok: true });
+  }
 
   // ===== تسعيرة تقريبية قبل الطلب =====
   if (method === "GET" && pathname === "/api/quote") {
@@ -113,6 +140,7 @@ export async function handleTrips(request, env, url, h) {
         "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM trips WHERE rider_id = ? AND status IN " + ACTIVE_RIDER + ")"
     ).bind(id, uid, pickup, pl, pg, dest, dl, dg, b.car_type, price, km, uid).run();
     if (!r.meta.changes) return fail(409, "عندك رحلة شغالة بالفعل.");
+    try { await notifyCaptains(env, url.origin, uid); } catch (e) { console.error("push", e); }
     return json({ trip: await tripFor(env, id, uid) }, 201);
   }
 
