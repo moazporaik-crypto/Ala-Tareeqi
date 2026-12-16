@@ -37,20 +37,23 @@ function quote(pl, pg, dl, dg) {
 async function tripFor(env, id, uid) {
   const t = await env.DB.prepare(
     "SELECT id, rider_id, captain_id, status, pickup_text, pickup_lat, pickup_lng, dest_text, dest_lat, dest_lng, " +
-      "car_type, price_egp, distance_km, created_at, updated_at FROM trips WHERE id = ?"
+      "car_type, price_egp, distance_km, rating, created_at, updated_at FROM trips WHERE id = ?"
   ).bind(id).first();
   if (!t || (t.rider_id !== uid && t.captain_id !== uid)) return null;
   const out = {
     id: t.id, status: t.status, pickup_text: t.pickup_text, dest_text: t.dest_text,
     pickup_lat: t.pickup_lat, pickup_lng: t.pickup_lng, dest_lat: t.dest_lat, dest_lng: t.dest_lng,
-    car_type: t.car_type, price_egp: t.price_egp, distance_km: t.distance_km,
+    car_type: t.car_type, price_egp: t.price_egp, distance_km: t.distance_km, rating: t.rating,
     created_at: t.created_at, updated_at: t.updated_at,
     role: t.rider_id === uid ? "rider" : "captain",
   };
   if (t.captain_id && ["accepted", "ongoing", "completed"].includes(t.status)) {
     if (t.rider_id === uid) {
       out.captain = await env.DB.prepare(
-        "SELECT u.full_name, u.phone, cp.car_model, cp.car_plate FROM users u LEFT JOIN captain_profiles cp ON cp.user_id = u.id WHERE u.id = ?"
+        "SELECT u.full_name, u.phone, cp.car_model, cp.car_plate, " +
+          "(SELECT ROUND(AVG(r.rating), 1) FROM trips r WHERE r.captain_id = u.id AND r.rating IS NOT NULL) AS rating_avg, " +
+          "(SELECT COUNT(r.rating) FROM trips r WHERE r.captain_id = u.id AND r.rating IS NOT NULL) AS rating_count " +
+          "FROM users u LEFT JOIN captain_profiles cp ON cp.user_id = u.id WHERE u.id = ?"
       ).bind(t.captain_id).first();
     } else {
       out.rider = await env.DB.prepare("SELECT full_name, phone FROM users WHERE id = ?").bind(t.rider_id).first();
@@ -113,6 +116,18 @@ export async function handleTrips(request, env, url, h) {
     return json({ trip: await tripFor(env, id, uid) }, 201);
   }
 
+  if (method === "POST" && (m = pathname.match(new RegExp("^/api/trips/(" + ID + ")/rate$")))) {
+    const b = await readJson(request);
+    const rating = Number(b && b.rating);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) return fail(400, "التقييم من 1 لـ 5.");
+    const comment = String((b && b.comment) || "").trim().slice(0, 200);
+    const r = await env.DB.prepare(
+      "UPDATE trips SET rating = ?, rating_comment = ? WHERE id = ? AND rider_id = ? AND status = 'completed' AND rating IS NULL"
+    ).bind(rating, comment || null, m[1], uid).run();
+    if (!r.meta.changes) return fail(409, "مش ممكن تقيّم الرحلة دي (اتقيّمت قبل كده أو لسه ما خلصتش).");
+    return json({ trip: await tripFor(env, m[1], uid) });
+  }
+
   if (method === "GET" && pathname === "/api/trips/active") {
     const row = await env.DB.prepare(
       "SELECT id FROM trips WHERE rider_id = ? AND status IN " + ACTIVE_RIDER + " ORDER BY created_at DESC LIMIT 1"
@@ -135,8 +150,21 @@ export async function handleTrips(request, env, url, h) {
 
   // ===== الكابتن =====
   if (pathname.startsWith("/api/captain/trips")) {
-    const cp = await env.DB.prepare("SELECT status FROM captain_profiles WHERE user_id = ?").bind(uid).first();
+    const cp = await env.DB.prepare("SELECT status, is_online FROM captain_profiles WHERE user_id = ?").bind(uid).first();
     if (!cp || cp.status !== "approved") return fail(403, "حسابك لسه ما اتقبلش ككابتن.");
+
+    if (method === "POST" && pathname === "/api/captain/trips/online") {
+      const b = await readJson(request);
+      if (!b || typeof b.online !== "boolean") return fail(400, "البيانات مش مفهومة.");
+      if (!b.online) {
+        const busy = await env.DB.prepare(
+          "SELECT id FROM trips WHERE captain_id = ? AND status IN ('accepted','ongoing') LIMIT 1"
+        ).bind(uid).first();
+        if (busy) return fail(409, "عندك رحلة شغالة، خلّصها الأول.");
+      }
+      await env.DB.prepare("UPDATE captain_profiles SET is_online = ? WHERE user_id = ?").bind(b.online ? 1 : 0, uid).run();
+      return json({ online: b.online });
+    }
 
     if (method === "GET" && pathname === "/api/captain/trips/history") {
       const rows = await env.DB.prepare(
@@ -146,7 +174,8 @@ export async function handleTrips(request, env, url, h) {
           "WHERE t.captain_id = ? AND t.status = 'completed' ORDER BY t.updated_at DESC LIMIT 30"
       ).bind(uid).all();
       const sum = await env.DB.prepare(
-        "SELECT COUNT(*) AS completed, COALESCE(SUM(price_egp), 0) AS earnings FROM trips WHERE captain_id = ? AND status = 'completed'"
+        "SELECT COUNT(*) AS completed, COALESCE(SUM(price_egp), 0) AS earnings, ROUND(AVG(rating), 1) AS rating_avg, COUNT(rating) AS rating_count " +
+          "FROM trips WHERE captain_id = ? AND status = 'completed'"
       ).bind(uid).first();
       return json({ trips: rows.results || [], summary: sum });
     }
@@ -155,7 +184,12 @@ export async function handleTrips(request, env, url, h) {
       const act = await env.DB.prepare(
         "SELECT id FROM trips WHERE captain_id = ? AND status IN ('accepted','ongoing') ORDER BY updated_at DESC LIMIT 1"
       ).bind(uid).first();
-      if (act) return json({ active: await tripFor(env, act.id, uid), open: [] });
+      const rat = await env.DB.prepare(
+        "SELECT ROUND(AVG(rating), 1) AS avg, COUNT(rating) AS count FROM trips WHERE captain_id = ? AND rating IS NOT NULL"
+      ).bind(uid).first();
+      const online = !!cp.is_online;
+      if (act) return json({ active: await tripFor(env, act.id, uid), open: [], online, rating: rat });
+      if (!online) return json({ active: null, open: [], online, rating: rat });
       const open = await env.DB.prepare(
         "SELECT t.id, t.pickup_text, t.pickup_lat, t.pickup_lng, t.dest_text, t.dest_lat, t.dest_lng, t.car_type, t.price_egp, t.distance_km, t.created_at, " +
           "substr(u.full_name, 1, instr(u.full_name || ' ', ' ') - 1) AS rider_first " +
@@ -163,12 +197,13 @@ export async function handleTrips(request, env, url, h) {
           "WHERE t.status = 'requested' AND t.rider_id <> ? AND t.created_at > datetime('now', '-30 minutes') " +
           "ORDER BY t.created_at ASC LIMIT 20"
       ).bind(uid).all();
-      return json({ active: null, open: open.results || [] });
+      return json({ active: null, open: open.results || [], online, rating: rat });
     }
 
     if (method === "POST" && (m = pathname.match(new RegExp("^/api/captain/trips/(" + ID + ")/(accept|start|complete|release)$")))) {
       const id = m[1];
       let r;
+      if (m[2] === "accept" && !cp.is_online) return fail(409, "لازم تبقى متاح عشان تقبل رحلات.");
       if (m[2] === "accept") {
         r = await env.DB.prepare(
           "UPDATE trips SET captain_id = ?, status = 'accepted', updated_at = datetime('now') " +
