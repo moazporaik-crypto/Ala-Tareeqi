@@ -64,6 +64,14 @@
     a.href = "tel:" + phone;
     return a;
   }
+  function navLink(lat, lng, label) {
+    if (typeof lat !== "number" || typeof lng !== "number") return null;
+    var a = el("a", "t-btn alt", label);
+    a.href = "https://www.google.com/maps/dir/?api=1&destination=" + lat + "," + lng + "&travelmode=driving";
+    a.target = "_blank";
+    a.rel = "noopener";
+    return a;
+  }
 
   // ===== شاشة رحلة الراكب =====
   var panel = el("div");
@@ -97,6 +105,7 @@
     row(b, "من", t.pickup_text);
     row(b, "إلى", t.dest_text);
     row(b, "نوع السيارة", TYPE_LBL[t.car_type] || t.car_type);
+    if (t.distance_km) row(b, "المسافة", t.distance_km + " كم تقريبًا");
     row(b, "السعر", t.price_egp + " ج.م");
     if (t.captain) {
       var w = el("div", "t-who");
@@ -176,6 +185,7 @@
     var t = active || o;
     row(inner, "من", t.pickup_text);
     row(inner, "إلى", t.dest_text);
+    if (t.distance_km) row(inner, "المسافة", t.distance_km + " كم تقريبًا");
     row(inner, "النوع", (TYPE_LBL[t.car_type] || t.car_type) + " · " + t.price_egp + " ج.م");
     c.appendChild(inner);
     return c;
@@ -213,6 +223,10 @@
         var pl = phoneLink(a.rider.phone, "اتصل بالراكب");
         if (pl) card.appendChild(pl);
       }
+      var nav = a.status === "accepted"
+        ? navLink(a.pickup_lat, a.pickup_lng, "اتجه لمكان الراكب")
+        : navLink(a.dest_lat, a.dest_lng, "اتجه للوجهة");
+      if (nav) card.appendChild(nav);
       if (a.status === "accepted") {
         var s = el("button", "t-btn", "بدأت الرحلة");
         s.type = "button";
