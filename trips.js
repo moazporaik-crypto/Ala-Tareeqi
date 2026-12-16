@@ -1,16 +1,50 @@
-// على طريقي: المشاوير (طلب الراكب، قبول الكابتن، متابعة، إنهاء)
-const PRICES = { economy: 75, comfort: 100, family: 140 };
+// على طريقي: المشاوير (طلب الراكب، قبول الكابتن، متابعة، إنهاء) + حساب السعر من المسافة
+const PRICES = { economy: 75, comfort: 100, family: 140 }; // احتياطي لو العميل القديم ما بعتش إحداثيات
+const RATES = {
+  economy: { base: 15, km: 6, min: 30 },
+  comfort: { base: 20, km: 8, min: 40 },
+  family: { base: 25, km: 10, min: 50 },
+};
+const AREA = { latMin: 30.7, latMax: 31.4, lngMin: 29.4, lngMax: 30.2 }; // الإسكندرية والعجمي
+const MAX_KM = 60;
 const ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const ACTIVE_RIDER = "('requested','accepted','ongoing')";
 
+const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
+const inArea = (lat, lng) => lat >= AREA.latMin && lat <= AREA.latMax && lng >= AREA.lngMin && lng <= AREA.lngMax;
+
+function haversineKm(a, b, c, d) {
+  const rad = (x) => (x * Math.PI) / 180;
+  const h = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+function quote(pl, pg, dl, dg) {
+  if (![pl, pg, dl, dg].every(Number.isFinite)) return { error: "حدد مكان الانطلاق والوجهة على الخريطة." };
+  if (!inArea(pl, pg) || !inArea(dl, dg)) return { error: "الخدمة متاحة في الإسكندرية والعجمي بس." };
+  const straight = haversineKm(pl, pg, dl, dg);
+  if (straight < 0.3) return { error: "المسافة قريبة أوي، اختار وجهة أبعد." };
+  const km = Math.round(straight * 1.3 * 10) / 10; // تقدير للمسافة الفعلية على الطريق
+  if (km > MAX_KM) return { error: "المسافة أكبر من الحد المسموح (60 كم)." };
+  const prices = {};
+  for (const t of Object.keys(RATES)) {
+    const r = RATES[t];
+    prices[t] = Math.max(r.min, Math.round((r.base + km * r.km) / 5) * 5);
+  }
+  return { distance_km: km, minutes: Math.max(5, Math.round(km * 2.4 + 3)), prices };
+}
+
 async function tripFor(env, id, uid) {
   const t = await env.DB.prepare(
-    "SELECT id, rider_id, captain_id, status, pickup_text, dest_text, car_type, price_egp, created_at, updated_at FROM trips WHERE id = ?"
+    "SELECT id, rider_id, captain_id, status, pickup_text, pickup_lat, pickup_lng, dest_text, dest_lat, dest_lng, " +
+      "car_type, price_egp, distance_km, created_at, updated_at FROM trips WHERE id = ?"
   ).bind(id).first();
   if (!t || (t.rider_id !== uid && t.captain_id !== uid)) return null;
   const out = {
     id: t.id, status: t.status, pickup_text: t.pickup_text, dest_text: t.dest_text,
-    car_type: t.car_type, price_egp: t.price_egp, created_at: t.created_at, updated_at: t.updated_at,
+    pickup_lat: t.pickup_lat, pickup_lng: t.pickup_lng, dest_lat: t.dest_lat, dest_lng: t.dest_lng,
+    car_type: t.car_type, price_egp: t.price_egp, distance_km: t.distance_km,
+    created_at: t.created_at, updated_at: t.updated_at,
     role: t.rider_id === uid ? "rider" : "captain",
   };
   if (t.captain_id && ["accepted", "ongoing", "completed"].includes(t.status)) {
@@ -29,11 +63,18 @@ export async function handleTrips(request, env, url, h) {
   const { json, fail, readJson, authUserId } = h;
   const { pathname } = url;
   const method = request.method;
-  if (!(pathname === "/api/trips" || pathname.startsWith("/api/trips/") || pathname.startsWith("/api/captain/trips"))) return null;
+  if (!(pathname === "/api/trips" || pathname === "/api/quote" || pathname.startsWith("/api/trips/") || pathname.startsWith("/api/captain/trips"))) return null;
 
   const uid = await authUserId(request, env);
   if (!uid) return fail(401, "سجّل دخول الأول.");
   let m;
+
+  // ===== تسعيرة تقريبية قبل الطلب =====
+  if (method === "GET" && pathname === "/api/quote") {
+    const sp = url.searchParams;
+    const q = quote(num(sp.get("plat")), num(sp.get("plng")), num(sp.get("dlat")), num(sp.get("dlng")));
+    return q.error ? fail(400, q.error) : json(q);
+  }
 
   // ===== الراكب =====
   if (method === "POST" && pathname === "/api/trips") {
@@ -43,11 +84,21 @@ export async function handleTrips(request, env, url, h) {
     const dest = String(b.dest_text || "").trim();
     if (pickup.length < 2 || pickup.length > 120 || dest.length < 2 || dest.length > 120) return fail(400, "اكتب مكان الانطلاق والوجهة.");
     if (!Object.prototype.hasOwnProperty.call(PRICES, b.car_type)) return fail(400, "اختار نوع السيارة.");
+
+    let price = PRICES[b.car_type], km = null, pl = null, pg = null, dl = null, dg = null;
+    if (["pickup_lat", "pickup_lng", "dest_lat", "dest_lng"].some((k) => b[k] !== undefined && b[k] !== null)) {
+      pl = num(b.pickup_lat); pg = num(b.pickup_lng); dl = num(b.dest_lat); dg = num(b.dest_lng);
+      const q = quote(pl, pg, dl, dg);
+      if (q.error) return fail(400, q.error);
+      price = q.prices[b.car_type];
+      km = q.distance_km;
+    }
+
     const id = crypto.randomUUID();
     const r = await env.DB.prepare(
-      "INSERT INTO trips (id, rider_id, pickup_text, dest_text, car_type, price_egp) " +
-        "SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM trips WHERE rider_id = ? AND status IN " + ACTIVE_RIDER + ")"
-    ).bind(id, uid, pickup, dest, b.car_type, PRICES[b.car_type], uid).run();
+      "INSERT INTO trips (id, rider_id, pickup_text, pickup_lat, pickup_lng, dest_text, dest_lat, dest_lng, car_type, price_egp, distance_km) " +
+        "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM trips WHERE rider_id = ? AND status IN " + ACTIVE_RIDER + ")"
+    ).bind(id, uid, pickup, pl, pg, dest, dl, dg, b.car_type, price, km, uid).run();
     if (!r.meta.changes) return fail(409, "عندك رحلة شغالة بالفعل.");
     return json({ trip: await tripFor(env, id, uid) }, 201);
   }
@@ -83,7 +134,7 @@ export async function handleTrips(request, env, url, h) {
       ).bind(uid).first();
       if (act) return json({ active: await tripFor(env, act.id, uid), open: [] });
       const open = await env.DB.prepare(
-        "SELECT t.id, t.pickup_text, t.dest_text, t.car_type, t.price_egp, t.created_at, " +
+        "SELECT t.id, t.pickup_text, t.pickup_lat, t.pickup_lng, t.dest_text, t.dest_lat, t.dest_lng, t.car_type, t.price_egp, t.distance_km, t.created_at, " +
           "substr(u.full_name, 1, instr(u.full_name || ' ', ' ') - 1) AS rider_first " +
           "FROM trips t JOIN users u ON u.id = t.rider_id " +
           "WHERE t.status = 'requested' AND t.rider_id <> ? AND t.created_at > datetime('now', '-30 minutes') " +
