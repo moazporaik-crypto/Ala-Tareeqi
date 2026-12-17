@@ -1,12 +1,8 @@
 // على طريقي: المشاوير (طلب الراكب، قبول الكابتن، متابعة، إنهاء) + حساب السعر من المسافة + التنبيهات
 import { getVapid, validEndpoint, notifyCaptains } from "./push.js";
+import { CLASSES, getPricing, getCommission, notify } from "./settings.js";
+import { handleManage } from "./manage.js";
 
-const PRICES = { economy: 75, comfort: 100, family: 140 }; // احتياطي لو العميل القديم ما بعتش إحداثيات
-const RATES = {
-  economy: { base: 15, km: 6, min: 30 },
-  comfort: { base: 20, km: 8, min: 40 },
-  family: { base: 25, km: 10, min: 50 },
-};
 const AREA = { latMin: 30.7, latMax: 31.4, lngMin: 29.4, lngMax: 30.2 }; // الإسكندرية والعجمي
 const MAX_KM = 60;
 const ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -21,7 +17,7 @@ function haversineKm(a, b, c, d) {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-function quote(pl, pg, dl, dg) {
+function quote(pl, pg, dl, dg, pricing) {
   if (![pl, pg, dl, dg].every(Number.isFinite)) return { error: "حدد مكان الانطلاق والوجهة على الخريطة." };
   if (!inArea(pl, pg) || !inArea(dl, dg)) return { error: "الخدمة متاحة في الإسكندرية والعجمي بس." };
   const straight = haversineKm(pl, pg, dl, dg);
@@ -29,9 +25,9 @@ function quote(pl, pg, dl, dg) {
   const km = Math.round(straight * 1.3 * 10) / 10; // تقدير للمسافة الفعلية على الطريق
   if (km > MAX_KM) return { error: "المسافة أكبر من الحد المسموح (60 كم)." };
   const prices = {};
-  for (const t of Object.keys(RATES)) {
-    const r = RATES[t];
-    prices[t] = Math.max(r.min, Math.round((r.base + km * r.km) / 5) * 5);
+  for (const t of Object.keys(CLASSES)) {
+    const r = pricing[t];
+    prices[t] = Math.max(Math.round(r.min), Math.round((r.base + km * r.km) / 5) * 5);
   }
   return { distance_km: km, minutes: Math.max(5, Math.round(km * 2.4 + 3)), prices };
 }
@@ -46,6 +42,7 @@ async function tripFor(env, id, uid) {
     id: t.id, status: t.status, pickup_text: t.pickup_text, dest_text: t.dest_text,
     pickup_lat: t.pickup_lat, pickup_lng: t.pickup_lng, dest_lat: t.dest_lat, dest_lng: t.dest_lng,
     car_type: t.car_type, price_egp: t.price_egp, distance_km: t.distance_km, rating: t.rating,
+    minutes: t.distance_km ? Math.max(5, Math.round(t.distance_km * 2.4 + 3)) : null,
     created_at: t.created_at, updated_at: t.updated_at,
     role: t.rider_id === uid ? "rider" : "captain",
   };
@@ -68,11 +65,13 @@ export async function handleTrips(request, env, url, h) {
   const { json, fail, readJson, authUserId } = h;
   const { pathname } = url;
   const method = request.method;
-  if (!(pathname === "/api/trips" || pathname === "/api/quote" || pathname.startsWith("/api/push/") || pathname.startsWith("/api/trips/") || pathname.startsWith("/api/captain/trips"))) return null;
+  if (!(pathname === "/api/trips" || pathname === "/api/quote" || pathname.startsWith("/api/push/") || pathname.startsWith("/api/manage/") || pathname.startsWith("/api/trips/") || pathname.startsWith("/api/captain/trips"))) return null;
 
   const uid = await authUserId(request, env);
   if (!uid) return fail(401, "سجّل دخول الأول.");
   let m;
+
+  if (pathname.startsWith("/api/manage/")) return handleManage(request, env, url, h, uid);
 
   // ===== التنبيهات =====
   if (method === "GET" && pathname === "/api/push/key") {
@@ -102,7 +101,7 @@ export async function handleTrips(request, env, url, h) {
   // ===== تسعيرة تقريبية قبل الطلب =====
   if (method === "GET" && pathname === "/api/quote") {
     const sp = url.searchParams;
-    const q = quote(num(sp.get("plat")), num(sp.get("plng")), num(sp.get("dlat")), num(sp.get("dlng")));
+    const q = quote(num(sp.get("plat")), num(sp.get("plng")), num(sp.get("dlat")), num(sp.get("dlng")), await getPricing(env));
     return q.error ? fail(400, q.error) : json(q);
   }
 
@@ -123,16 +122,12 @@ export async function handleTrips(request, env, url, h) {
     const pickup = String(b.pickup_text || "").trim();
     const dest = String(b.dest_text || "").trim();
     if (pickup.length < 2 || pickup.length > 120 || dest.length < 2 || dest.length > 120) return fail(400, "اكتب مكان الانطلاق والوجهة.");
-    if (!Object.prototype.hasOwnProperty.call(PRICES, b.car_type)) return fail(400, "اختار نوع السيارة.");
+    if (!Object.prototype.hasOwnProperty.call(CLASSES, b.car_type)) return fail(400, "اختار نوع السيارة.");
 
-    let price = PRICES[b.car_type], km = null, pl = null, pg = null, dl = null, dg = null;
-    if (["pickup_lat", "pickup_lng", "dest_lat", "dest_lng"].some((k) => b[k] !== undefined && b[k] !== null)) {
-      pl = num(b.pickup_lat); pg = num(b.pickup_lng); dl = num(b.dest_lat); dg = num(b.dest_lng);
-      const q = quote(pl, pg, dl, dg);
-      if (q.error) return fail(400, q.error);
-      price = q.prices[b.car_type];
-      km = q.distance_km;
-    }
+    const pl = num(b.pickup_lat), pg = num(b.pickup_lng), dl = num(b.dest_lat), dg = num(b.dest_lng);
+    const q = quote(pl, pg, dl, dg, await getPricing(env));
+    if (q.error) return fail(400, q.error);
+    const price = q.prices[b.car_type], km = q.distance_km;
 
     const id = crypto.randomUUID();
     const r = await env.DB.prepare(
@@ -153,6 +148,8 @@ export async function handleTrips(request, env, url, h) {
       "UPDATE trips SET rating = ?, rating_comment = ? WHERE id = ? AND rider_id = ? AND status = 'completed' AND rating IS NULL"
     ).bind(rating, comment || null, m[1], uid).run();
     if (!r.meta.changes) return fail(409, "مش ممكن تقيّم الرحلة دي (اتقيّمت قبل كده أو لسه ما خلصتش).");
+    const rated = await env.DB.prepare("SELECT captain_id FROM trips WHERE id = ?").bind(m[1]).first();
+    if (rated && rated.captain_id) await notify(env, rated.captain_id, "تقييم جديد ⭐" + rating, comment || "الراكب قيّم رحلتك.");
     return json({ trip: await tripFor(env, m[1], uid) });
   }
 
@@ -169,16 +166,18 @@ export async function handleTrips(request, env, url, h) {
   }
 
   if (method === "POST" && (m = pathname.match(new RegExp("^/api/trips/(" + ID + ")/cancel$")))) {
+    const before = await env.DB.prepare("SELECT captain_id FROM trips WHERE id = ? AND rider_id = ? AND status = 'accepted'").bind(m[1], uid).first();
     const r = await env.DB.prepare(
       "UPDATE trips SET status = 'cancelled', updated_at = datetime('now') WHERE id = ? AND rider_id = ? AND status IN ('requested','accepted')"
     ).bind(m[1], uid).run();
     if (!r.meta.changes) return fail(409, "مش ممكن تلغي الرحلة دي دلوقتي.");
+    if (before && before.captain_id) await notify(env, before.captain_id, "الراكب لغى الرحلة", "الرحلة اللي قبلتها اتلغت. فعّل متاح عشان تستقبل طلبات تانية.");
     return json({ trip: await tripFor(env, m[1], uid) });
   }
 
   // ===== الكابتن =====
   if (pathname.startsWith("/api/captain/trips")) {
-    const cp = await env.DB.prepare("SELECT status, is_online FROM captain_profiles WHERE user_id = ?").bind(uid).first();
+    const cp = await env.DB.prepare("SELECT status, is_online, car_class FROM captain_profiles WHERE user_id = ?").bind(uid).first();
     if (!cp || cp.status !== "approved") return fail(403, "حسابك لسه ما اتقبلش ككابتن.");
 
     if (method === "POST" && pathname === "/api/captain/trips/online") {
@@ -222,31 +221,50 @@ export async function handleTrips(request, env, url, h) {
         "SELECT t.id, t.pickup_text, t.pickup_lat, t.pickup_lng, t.dest_text, t.dest_lat, t.dest_lng, t.car_type, t.price_egp, t.distance_km, t.created_at, " +
           "substr(u.full_name, 1, instr(u.full_name || ' ', ' ') - 1) AS rider_first " +
           "FROM trips t JOIN users u ON u.id = t.rider_id " +
-          "WHERE t.status = 'requested' AND t.rider_id <> ? AND t.created_at > datetime('now', '-30 minutes') " +
+          "WHERE t.status = 'requested' AND t.rider_id <> ? AND t.car_type = ? AND t.created_at > datetime('now', '-30 minutes') " +
+          "AND NOT EXISTS (SELECT 1 FROM trip_declines d WHERE d.trip_id = t.id AND d.captain_id = ?) " +
           "ORDER BY t.created_at ASC LIMIT 20"
-      ).bind(uid).all();
-      return json({ active: null, open: open.results || [], online, rating: rat });
+      ).bind(uid, cp.car_class, uid).all();
+      const list = (open.results || []).map((o) => ({
+        ...o, minutes: o.distance_km ? Math.max(5, Math.round(o.distance_km * 2.4 + 3)) : null,
+      }));
+      return json({ active: null, open: list, online, rating: rat, car_class: cp.car_class });
     }
 
-    if (method === "POST" && (m = pathname.match(new RegExp("^/api/captain/trips/(" + ID + ")/(accept|start|complete|release)$")))) {
+    if (method === "POST" && (m = pathname.match(new RegExp("^/api/captain/trips/(" + ID + ")/(accept|start|complete|release|decline)$")))) {
       const id = m[1];
       let r;
+      if (m[2] === "decline") {
+        await env.DB.prepare("INSERT OR IGNORE INTO trip_declines (trip_id, captain_id) VALUES (?, ?)").bind(id, uid).run();
+        return json({ ok: true });
+      }
       if (m[2] === "accept" && !cp.is_online) return fail(409, "لازم تبقى متاح عشان تقبل رحلات.");
       if (m[2] === "accept") {
         r = await env.DB.prepare(
           "UPDATE trips SET captain_id = ?, status = 'accepted', updated_at = datetime('now') " +
-            "WHERE id = ? AND status = 'requested' AND captain_id IS NULL AND rider_id <> ? " +
+            "WHERE id = ? AND status = 'requested' AND captain_id IS NULL AND rider_id <> ? AND car_type = ? " +
             "AND created_at > datetime('now', '-30 minutes') " +
             "AND NOT EXISTS (SELECT 1 FROM trips WHERE captain_id = ? AND status IN ('accepted','ongoing'))"
-        ).bind(uid, id, uid, uid).run();
+        ).bind(uid, id, uid, cp.car_class, uid).run();
       } else if (m[2] === "start") {
         r = await env.DB.prepare(
           "UPDATE trips SET status = 'ongoing', updated_at = datetime('now') WHERE id = ? AND captain_id = ? AND status = 'accepted'"
         ).bind(id, uid).run();
       } else if (m[2] === "complete") {
-        r = await env.DB.prepare(
-          "UPDATE trips SET status = 'completed', updated_at = datetime('now') WHERE id = ? AND captain_id = ? AND status = 'ongoing'"
-        ).bind(id, uid).run();
+        const pct = await getCommission(env);
+        const res = await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE trips SET status = 'completed', commission_pct = ?, commission_egp = ROUND(price_egp * ? / 100.0, 2), updated_at = datetime('now') " +
+              "WHERE id = ? AND captain_id = ? AND status = 'ongoing'"
+          ).bind(pct, pct, id, uid),
+          env.DB.prepare(
+            "INSERT INTO wallet_ledger (user_id, amount, type, note, trip_id) " +
+              "SELECT captain_id, -commission_egp, 'commission', 'عمولة المنصة على الرحلة', id FROM trips " +
+              "WHERE id = ? AND captain_id = ? AND status = 'completed' AND commission_egp IS NOT NULL " +
+              "AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE trip_id = ? AND type = 'commission')"
+          ).bind(id, uid, id),
+        ]);
+        r = res[0];
       } else {
         r = await env.DB.prepare(
           "UPDATE trips SET captain_id = NULL, status = 'requested', updated_at = datetime('now') WHERE id = ? AND captain_id = ? AND status = 'accepted'"
