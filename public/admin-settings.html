@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>الإعدادات والتسعير — على طريقي</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
+<style>
+:root{--g:#0f7a2c;--gl:#eaf6ed;--bg:#f2f3f2;--card:#fff;--fg:#14211a;--mut:#667068;--line:#dfe3df;--red:#d93025;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--g:#27a24b;--gl:#16301e;--bg:#0c110e;--card:#18201a;--fg:#f1f5f2;--mut:#9aa69d;--line:#2a352d;--red:#ff6b5e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Cairo,Tahoma,Arial,sans-serif;line-height:1.5;padding-top:env(safe-area-inset-top,0px)}
+.wrap{max-width:560px;margin:auto;min-height:100vh;background:var(--card);box-shadow:0 0 0 1px var(--line);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+header{background:var(--g);color:#fff;border-radius:0 0 24px 24px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header b{font-size:1.2rem}
+header a,header button{color:#fff;background:none;border:1px solid #fff8;font:inherit;border-radius:999px;padding:4px 14px;cursor:pointer;text-decoration:none;font-size:.9rem}
+.body{padding:16px}
+label{display:block;font-weight:600;font-size:.9rem;margin:10px 0 0}
+input,select{display:block;width:100%;margin-top:4px;font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:2px solid transparent;border-radius:10px;padding:11px}
+input:focus,select:focus{outline:none;border-color:var(--g)}
+.btn{display:block;width:100%;font:inherit;font-weight:800;font-size:1.05rem;color:#fff;background:var(--g);border:0;border-radius:999px;padding:11px;cursor:pointer;margin-top:12px}
+.btn.alt{background:var(--gl);color:var(--g)}
+.btn:disabled{opacity:.55}
+.btn:focus-visible,.tab:focus-visible,.item:focus-visible{outline:3px solid #f6e27a;outline-offset:2px}
+.err{color:var(--red);min-height:1.3em;font-size:.9rem;margin:8px 0 0}
+.ok{color:var(--g);min-height:1.3em;font-size:.9rem;margin:8px 0 0}
+.tabs{display:flex;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:14px}
+.tab{flex:1;font:inherit;font-weight:600;color:var(--fg);background:none;border:0;border-radius:9px;padding:9px 4px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--card);color:var(--g);box-shadow:0 1px 4px #0002}
+.cls{border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;margin-bottom:10px}
+.cls h3{margin:10px 0 0;font-size:1.05rem}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.hint{color:var(--mut);font-size:.85rem;margin:6px 0 0}
+.item{display:block;width:100%;text-align:right;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px;cursor:pointer}
+.item b{display:block}.item small{color:var(--mut)}
+.neg{color:var(--red);font-weight:800}.pos{color:var(--g);font-weight:800}
+.kv{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:7px 0}
+.kv span:first-child{color:var(--mut)}
+.led{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0;font-size:.92rem}
+.led small{color:var(--mut);display:block}
+h3.sec{font-size:1.05rem;margin:16px 0 6px}
+.empty{color:var(--mut);text-align:center;padding:24px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><b>الإعدادات والتسعير</b><span><a href="admin.html">طلبات الكباتن</a> <button id="out" type="button" hidden>خروج</button></span></header>
+
+  <div class="body" id="login">
+    <p>سجّل دخول بحساب الإدارة.</p>
+    <form id="lf" novalidate>
+      <label>اليوزر<input id="u" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label>الباسورد<input id="p" type="password" autocomplete="current-password"></label>
+      <p class="err" id="le" role="alert"></p>
+      <button class="btn" id="lb" type="submit">دخول</button>
+    </form>
+  </div>
+
+  <div class="body" id="main" hidden>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-t="pricing" aria-selected="true">العمولة والتسعير</button>
+      <button class="tab" role="tab" data-t="captains" aria-selected="false">الكباتن والمحافظ</button>
+    </div>
+
+    <section id="t-pricing">
+      <label>عمولة الشركة على كل الرحلات (%)<input id="comm" inputmode="decimal"></label>
+      <p class="hint">بتتخصم من محفظة الكابتن بعد كل رحلة مكتملة. تغييرها بيسري على الرحلات الجاية بس.</p>
+      <h3 class="sec">تسعير الفئات</h3>
+      <p class="hint">سعر الرحلة = سعر الفتح + (سعر الكيلو × المسافة)، وبحد أدنى للرحلة.</p>
+      <div id="cls"></div>
+      <p class="hint" id="example"></p>
+      <p class="err" id="se" role="alert"></p>
+      <p class="ok" id="so" role="status"></p>
+      <button class="btn" id="save" type="button">حفظ</button>
+    </section>
+
+    <section id="t-captains" hidden>
+      <div id="clist">
+        <label>ابحث برقم الكابتن أو الاسم أو الموبايل<input id="q" placeholder="مثال: 1001" autocomplete="off"></label>
+        <button class="btn alt" id="sb" type="button">بحث</button>
+        <p class="err" id="ce" role="alert"></p>
+        <div id="res" style="margin-top:10px"></div>
+      </div>
+      <div id="cdetail" hidden></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var TK = "ala_token";
+  var CLS = { economy: "اقتصادي", vip: "VIP", family: "عائلي", scooter: "سكوتر" };
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function tok() { try { return localStorage.getItem(TK); } catch (e) { return null; } }
+  function setTok(t) { try { if (t) localStorage.setItem(TK, t); else localStorage.removeItem(TK); } catch (e) {} }
+  function api(path, method, body) {
+    var h = {};
+    if (tok()) h.authorization = "Bearer " + tok();
+    if (body) h["content-type"] = "application/json";
+    return fetch(path, { method: method || "GET", headers: h, body: body ? JSON.stringify(body) : undefined })
+      .catch(function () { throw new Error("مفيش اتصال بالسيرفر."); })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (d) {
+          if (!res.ok) { var e = new Error(d.error || "حصل خطأ."); e.status = res.status; throw e; }
+          return d;
+        });
+      });
+  }
+  function money(n) { return (Math.round(Number(n) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function showLogin(msg) { setTok(null); $("login").hidden = false; $("main").hidden = true; $("out").hidden = true; $("le").textContent = msg || ""; }
+  function showMain() { $("login").hidden = true; $("main").hidden = false; $("out").hidden = false; loadSettings(); }
+  function fail(ex, box) {
+    if (ex.status === 401) { showLogin("سجّل دخول تاني."); return; }
+    if (ex.status === 403) { showLogin("الحساب ده مش حساب إدارة."); return; }
+    box.textContent = ex.message;
+  }
+
+  $("lf").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var u = $("u").value.trim().toLowerCase(), p = $("p").value;
+    $("le").textContent = "";
+    if (!u || !p) { $("le").textContent = "اكتب اليوزر والباسورد."; return; }
+    $("lb").disabled = true;
+    api("/api/login", "POST", { username: u, password: p }).then(function (d) {
+      if (!d.user.is_admin) throw new Error("الحساب ده مش حساب إدارة.");
+      setTok(d.token); $("p").value = ""; showMain();
+    }).catch(function (ex) { $("le").textContent = ex.message; }).then(function () { $("lb").disabled = false; });
+  });
+  $("out").addEventListener("click", function () { showLogin(""); });
+
+  document.querySelectorAll(".tab").forEach(function (t) {
+    t.addEventListener("click", function () {
+      document.querySelectorAll(".tab").forEach(function (x) { x.setAttribute("aria-selected", String(x === t)); });
+      $("t-pricing").hidden = t.dataset.t !== "pricing";
+      $("t-captains").hidden = t.dataset.t !== "captains";
+    });
+  });
+
+  // ===== العمولة والتسعير =====
+  var settings = null;
+  function updateExample() {
+    var out = [];
+    Object.keys(CLS).forEach(function (k) {
+      var b = Number($("p-" + k + "-base").value), km = Number($("p-" + k + "-km").value), mn = Number($("p-" + k + "-min").value);
+      if ([b, km, mn].every(isFinite)) out.push(CLS[k] + ": " + Math.max(mn, Math.round((b + km * 10) / 5) * 5) + " ج");
+    });
+    $("example").textContent = "مثال لرحلة 10 كم — " + out.join(" · ");
+  }
+  function loadSettings() {
+    api("/api/manage/settings").then(function (d) {
+      settings = d;
+      $("comm").value = d.commission_pct;
+      var box = $("cls");
+      box.textContent = "";
+      Object.keys(CLS).forEach(function (k) {
+        var c = el("div", "cls");
+        c.appendChild(el("h3", null, CLS[k]));
+        var row = el("div", "row3");
+        [["base", "سعر الفتح"], ["km", "سعر الكيلو"], ["min", "حد أدنى"]].forEach(function (f) {
+          var lab = el("label", null, f[1]);
+          var inp = el("input");
+          inp.id = "p-" + k + "-" + f[0];
+          inp.inputMode = "decimal";
+          inp.value = d.pricing[k][f[0]];
+          inp.addEventListener("input", updateExample);
+          lab.appendChild(inp);
+          row.appendChild(lab);
+        });
+        c.appendChild(row);
+        box.appendChild(c);
+      });
+      updateExample();
+    }).catch(function (ex) { fail(ex, $("se")); });
+  }
+  $("save").addEventListener("click", function () {
+    $("se").textContent = ""; $("so").textContent = "";
+    var pricing = {};
+    Object.keys(CLS).forEach(function (k) {
+      pricing[k] = { base: Number($("p-" + k + "-base").value), km: Number($("p-" + k + "-km").value), min: Number($("p-" + k + "-min").value) };
+    });
+    var btn = $("save");
+    btn.disabled = true;
+    api("/api/manage/settings", "POST", { commission_pct: Number($("comm").value), pricing: pricing })
+      .then(function () { $("so").textContent = "تم الحفظ ✅ التغيير سرى على الرحلات الجاية."; loadSettings(); })
+      .catch(function (ex) { fail(ex, $("se")); })
+      .then(function () { btn.disabled = false; });
+  });
+
+  // ===== الكباتن والمحافظ =====
+  function search() {
+    var q = $("q").value.trim(), res = $("res");
+    $("ce").textContent = "";
+    res.textContent = "";
+    res.appendChild(el("p", "empty", "بدوّر..."));
+    api("/api/manage/captains?q=" + encodeURIComponent(q)).then(function (d) {
+      res.textContent = "";
+      if (!d.captains.length) { res.appendChild(el("p", "empty", "مفيش نتايج.")); return; }
+      d.captains.forEach(function (c) {
+        var b = el("button", "item");
+        b.type = "button";
+        b.appendChild(el("b", null, "#" + c.captain_no + " · " + c.full_name));
+        var s = el("small", null, (CLS[c.car_class] || c.car_class) + " · " + c.phone + " · رصيد ");
+        var bal = el("span", c.balance < 0 ? "neg" : "pos", money(c.balance) + " ج");
+        s.appendChild(bal);
+        b.appendChild(s);
+        b.addEventListener("click", function () { openCaptain(c.user_id); });
+        res.appendChild(b);
+      });
+    }).catch(function (ex) { res.textContent = ""; fail(ex, $("ce")); });
+  }
+  $("sb").addEventListener("click", search);
+  $("q").addEventListener("keydown", function (e) { if (e.key === "Enter") search(); });
+
+  function kv(box, k, v) { var r = el("div", "kv"); r.appendChild(el("span", null, k)); r.appendChild(el("span", null, v)); box.appendChild(r); }
+
+  function openCaptain(id) {
+    var box = $("cdetail");
+    $("clist").hidden = true;
+    box.hidden = false;
+    box.textContent = "";
+    box.appendChild(el("p", "empty", "جاري التحميل..."));
+    api("/api/manage/captain/" + id).then(function (d) { renderCaptain(d, id); })
+      .catch(function (ex) { box.textContent = ""; var er = el("p", "err"); box.appendChild(er); fail(ex, er); back(box); });
+  }
+  function back(box) {
+    var b = el("button", "btn alt", "رجوع للبحث");
+    b.type = "button";
+    b.addEventListener("click", function () { box.hidden = true; $("clist").hidden = false; search(); });
+    box.appendChild(b);
+  }
+
+  function renderCaptain(d, id) {
+    var c = d.captain, box = $("cdetail");
+    box.textContent = "";
+    box.appendChild(el("h3", "sec", "#" + c.captain_no + " · " + c.full_name));
+    kv(box, "الموبايل", c.phone);
+    kv(box, "العربية", c.car_model + " — " + c.car_plate);
+    kv(box, "الحالة", c.status === "approved" ? "مقبول" : c.status === "rejected" ? "مرفوض" : "قيد المراجعة");
+    kv(box, "رحلات مكتملة", String(d.stats.trips));
+    kv(box, "إجمالي الأجرة", money(d.stats.fares) + " ج");
+    kv(box, "التقييم", d.stats.rating_count ? d.stats.rating_avg + " (" + d.stats.rating_count + ")" : "لسه");
+    var bal = el("div", "kv");
+    bal.appendChild(el("span", null, "رصيد المحفظة"));
+    bal.appendChild(el("span", c.balance < 0 ? "neg" : "pos", money(c.balance) + " ج" + (c.balance < 0 ? " (مديونية)" : "")));
+    box.appendChild(bal);
+
+    // فئة السيارة
+    box.appendChild(el("h3", "sec", "فئة السيارة"));
+    var sel = el("select");
+    Object.keys(CLS).forEach(function (k) { var o = el("option", null, CLS[k]); o.value = k; if (k === c.car_class) o.selected = true; sel.appendChild(o); });
+    box.appendChild(sel);
+    var er1 = el("p", "err"), ok1 = el("p", "ok");
+    var sc = el("button", "btn alt", "حفظ الفئة");
+    sc.type = "button";
+    sc.addEventListener("click", function () {
+      er1.textContent = ""; ok1.textContent = "";
+      api("/api/manage/captain/" + id + "/class", "POST", { car_class: sel.value })
+        .then(function () { ok1.textContent = "تم تغيير الفئة ✅"; })
+        .catch(function (ex) { fail(ex, er1); });
+    });
+    box.appendChild(sc); box.appendChild(er1); box.appendChild(ok1);
+
+    // حركة محفظة
+    box.appendChild(el("h3", "sec", "تسجيل حركة في المحفظة"));
+    var kind = el("select");
+    [["payment", "دفعة مستلمة من الكابتن (بتزوّد الرصيد)"], ["bonus", "مكافأة (بتزوّد الرصيد)"], ["adjustment", "تعديل يدوي (موجب أو سالب)"]].forEach(function (k) { var o = el("option", null, k[1]); o.value = k[0]; kind.appendChild(o); });
+    var amt = el("input"); amt.inputMode = "decimal"; amt.placeholder = "المبلغ بالجنيه"; amt.setAttribute("aria-label", "المبلغ");
+    var note = el("input"); note.placeholder = "ملاحظة (اختياري)"; note.maxLength = 120; note.setAttribute("aria-label", "ملاحظة");
+    var er2 = el("p", "err"), ok2 = el("p", "ok");
+    var sw = el("button", "btn", "تسجيل");
+    sw.type = "button";
+    sw.addEventListener("click", function () {
+      er2.textContent = ""; ok2.textContent = "";
+      sw.disabled = true;
+      api("/api/manage/captain/" + id + "/wallet", "POST", { kind: kind.value, amount: Number(amt.value), note: note.value.trim() })
+        .then(function () { openCaptain(id); })
+        .catch(function (ex) { fail(ex, er2); sw.disabled = false; });
+    });
+    box.appendChild(kind); box.appendChild(amt); box.appendChild(note); box.appendChild(sw); box.appendChild(er2); box.appendChild(ok2);
+
+    box.appendChild(el("h3", "sec", "آخر الحركات"));
+    if (!d.ledger.length) box.appendChild(el("p", "empty", "مفيش حركات لسه."));
+    var TL = { commission: "عمولة", payment: "دفعة", adjustment: "تعديل", bonus: "مكافأة" };
+    d.ledger.forEach(function (l) {
+      var r = el("div", "led");
+      var left = el("div");
+      left.appendChild(document.createTextNode((TL[l.type] || l.type) + (l.note ? " — " + l.note : "")));
+      left.appendChild(el("small", null, l.created_at));
+      r.appendChild(left);
+      r.appendChild(el("span", l.amount < 0 ? "neg" : "pos", (l.amount > 0 ? "+" : "") + money(l.amount)));
+      box.appendChild(r);
+    });
+    back(box);
+  }
+
+  if (tok()) {
+    api("/api/me").then(function (d) { if (d.user.is_admin) showMain(); else showLogin("الحساب ده مش حساب إدارة."); })
+      .catch(function () { showLogin(""); });
+  }
+})();
+</script>
+</body>
+</html>

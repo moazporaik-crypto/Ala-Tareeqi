@@ -20,7 +20,7 @@
       });
   }
 
-  var TYPE_LBL = { economy: "اقتصادي", comfort: "مريح", family: "عائلي" };
+  var TYPE_LBL = { economy: "اقتصادي", vip: "VIP", family: "عائلي", scooter: "سكوتر" };
 
   var st = el("style");
   st.textContent =

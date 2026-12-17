@@ -17,8 +17,8 @@ header b{font-size:1.3rem}
 header button{background:none;border:1px solid #fff8;color:#fff;font:inherit;border-radius:999px;padding:4px 14px;cursor:pointer}
 .body{padding:16px}
 label{display:block;font-weight:600;font-size:.92rem;margin:10px 0 0}
-input,textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:2px solid transparent;border-radius:10px;padding:12px}
-input:focus,textarea:focus{outline:none;border-color:var(--g)}
+input,textarea,select{display:block;width:100%;margin-top:4px;font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:2px solid transparent;border-radius:10px;padding:12px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--g)}
 .btn{display:block;width:100%;font:inherit;font-weight:800;font-size:1.1rem;color:#fff;background:var(--g);border:0;border-radius:999px;padding:11px;cursor:pointer;margin-top:10px}
 .btn.red{background:var(--red)}
 .btn.alt{background:var(--gl);color:var(--g)}
@@ -48,7 +48,7 @@ h3{font-size:1.05rem;margin:16px 0 6px}
 </head>
 <body>
 <div class="wrap">
-  <header><b>لوحة الإدارة</b><button id="out" type="button" hidden>خروج</button></header>
+  <header><b>لوحة الإدارة</b><span><a href="admin-settings.html" style="color:#fff;margin-inline-end:12px">التسعير والمحافظ</a><button id="out" type="button" hidden>خروج</button></span></header>
 
   <div class="body" id="login">
     <p>سجّل دخول بحساب الإدارة.</p>
@@ -85,6 +85,7 @@ h3{font-size:1.05rem;margin:16px 0 6px}
   };
   var ORDER = ["photo", "id_card", "driver_license", "car_license", "car_front", "car_back", "car_interior", "criminal_record"];
   var $ = function (id) { return document.getElementById(id); };
+  var CLASS_LBL = { economy: "اقتصادي", vip: "VIP", family: "عائلي", scooter: "سكوتر" };
   var status = "pending", urls = [];
 
   function el(tag, cls, text) {
@@ -163,13 +164,13 @@ h3{font-size:1.05rem;margin:16px 0 6px}
     var list = $("list");
     list.textContent = "";
     list.appendChild(el("p", "empty", "جاري التحميل..."));
-    api("/api/admin/captains?status=" + status).then(function (d) {
+    api("/api/manage/captains?status=" + status).then(function (d) {
       list.textContent = "";
       if (!d.captains.length) { list.appendChild(el("p", "empty", "مفيش طلبات هنا.")); return; }
       d.captains.forEach(function (c) {
         var b = el("button", "item");
         b.type = "button";
-        b.appendChild(el("b", null, c.full_name));
+        b.appendChild(el("b", null, "#" + c.captain_no + " · " + c.full_name));
         b.appendChild(el("small", null, c.car_model + " · " + c.car_plate + " · " + c.phone));
         b.appendChild(el("small", null, " — " + fmt(c.submitted_at)));
         b.addEventListener("click", function () { openDetail(c.user_id); });
@@ -186,7 +187,7 @@ h3{font-size:1.05rem;margin:16px 0 6px}
     box.hidden = false;
     box.textContent = "";
     box.appendChild(el("p", "empty", "جاري التحميل..."));
-    api("/api/admin/captain/" + id).then(function (d) { renderDetail(d, id); })
+    api("/api/manage/captain/" + id).then(function (d) { renderDetail(d, id); })
       .catch(function (ex) { box.textContent = ""; var er = el("p", "err"); box.appendChild(er); fail(ex, er); addBack(box); });
   }
 
@@ -213,9 +214,12 @@ h3{font-size:1.05rem;margin:16px 0 6px}
     var h = el("h3", null, c.full_name + " ");
     h.appendChild(st);
     box.appendChild(h);
+    kv(box, "رقم الكابتن", "#" + c.captain_no);
     kv(box, "اليوزر", c.username);
     kv(box, "الموبايل", c.phone);
     kv(box, "العربية", c.car_model + " — " + c.car_plate);
+    kv(box, "فئة السيارة", CLASS_LBL[c.car_class] || c.car_class);
+    kv(box, "رصيد المحفظة", c.balance + " جنيه");
     kv(box, "اتبعت للمراجعة", fmt(c.submitted_at));
     kv(box, "الفيش الجنائي", c.pledge_signed ? "تعهد لحد " + (c.criminal_record_deadline || "—") : "هيرفع صورته");
     if (c.reject_reason) kv(box, "سبب الرفض", c.reject_reason);
@@ -247,10 +251,13 @@ h3{font-size:1.05rem;margin:16px 0 6px}
     er.setAttribute("role", "alert");
     box.appendChild(er);
 
+    var clsSel = null;
     function send(action, reason, btn) {
       er.textContent = "";
       btn.disabled = true;
-      api("/api/admin/captain/" + id + "/review", "POST", { action: action, reason: reason }).then(function () {
+      var path = "/api/manage/captain/" + id + "/" + (action === "approve" ? "approve" : "reject");
+      var body = action === "approve" ? { car_class: clsSel ? clsSel.value : "economy" } : { reason: reason };
+      api(path, "POST", body).then(function () {
         status = action === "approve" ? "approved" : "rejected";
         document.querySelectorAll(".tab").forEach(function (x) { x.setAttribute("aria-selected", String(x.dataset.s === status)); });
         freeUrls();
@@ -259,6 +266,16 @@ h3{font-size:1.05rem;margin:16px 0 6px}
     }
 
     if (c.status !== "approved") {
+      var lb = el("label", null, "فئة السيارة (بتحدد التسعير والطلبات اللي هتوصله)");
+      clsSel = el("select");
+      Object.keys(CLASS_LBL).forEach(function (k) {
+        var o = el("option", null, CLASS_LBL[k]);
+        o.value = k;
+        if (k === (c.car_class || "economy")) o.selected = true;
+        clsSel.appendChild(o);
+      });
+      lb.appendChild(clsSel);
+      box.appendChild(lb);
       var ok = el("button", "btn", "قبول الكابتن");
       ok.type = "button";
       ok.addEventListener("click", function () { send("approve", null, ok); });

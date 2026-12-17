@@ -10,7 +10,7 @@
   }
   function tok() { try { return localStorage.getItem(TK); } catch (e) { return null; } }
 
-  var TYPES = { "اقتصادي": "economy", "مريح": "comfort", "عائلي": "family" };
+  var TYPES = { "اقتصادي": "economy", "VIP": "vip", "عائلي": "family", "سكوتر": "scooter" };
   var AREA = { latMin: 30.7, latMax: 31.4, lngMin: 29.4, lngMax: 30.2 };
   var PH = { pickup: "حدد مكان الانطلاق", dest: "حدد الوجهة" };
   var S = { pickup: null, dest: null, mode: null, kind: null };

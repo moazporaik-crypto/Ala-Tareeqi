@@ -23,8 +23,8 @@
       });
   }
 
-  var TYPES = { "اقتصادي": "economy", "مريح": "comfort", "عائلي": "family" };
-  var TYPE_LBL = { economy: "اقتصادي", comfort: "مريح", family: "عائلي" };
+  var TYPES = { "اقتصادي": "economy", "VIP": "vip", "عائلي": "family", "سكوتر": "scooter" };
+  var TYPE_LBL = { economy: "اقتصادي", vip: "VIP", family: "عائلي", scooter: "سكوتر" };
 
   var st = el("style");
   st.textContent =
@@ -64,6 +64,7 @@
     a.href = "tel:" + phone;
     return a;
   }
+
   function navLink(lat, lng, label) {
     if (typeof lat !== "number" || typeof lng !== "number") return null;
     var a = el("a", "t-btn alt", label);
