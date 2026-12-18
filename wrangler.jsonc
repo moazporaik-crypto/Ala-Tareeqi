@@ -1,3 +1,4 @@
+
 {
   "name": "ala-tareeqi-admin",
   "main": "worker.js",
@@ -12,5 +13,21 @@
       "database_name": "ala-tareeqi-db",
       "database_id": "df667c99-ae11-42f0-8e93-d517ea5cbc8e"
     }
-  ]
+  ],
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": false,
+      "head_sampling_rate": 1,
+      "persist": true
+    },
+    "issue_detection": {
+      "enabled": false
+    }
+  }
 }
