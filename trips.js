@@ -65,7 +65,7 @@ export async function handleTrips(request, env, url, h) {
   const { json, fail, readJson, authUserId } = h;
   const { pathname } = url;
   const method = request.method;
-  if (!(pathname === "/api/trips" || pathname === "/api/quote" || pathname.startsWith("/api/push/") || pathname.startsWith("/api/manage/") || pathname.startsWith("/api/trips/") || pathname.startsWith("/api/captain/trips"))) return null;
+  if (!(pathname === "/api/trips" || pathname === "/api/quote" || pathname.startsWith("/api/push/") || pathname.startsWith("/api/manage/") || pathname.startsWith("/api/trips/") || pathname.startsWith("/api/captain/trips") || pathname === "/api/captain/wallet")) return null;
 
   const uid = await authUserId(request, env);
   if (!uid) return fail(401, "سجّل دخول الأول.");
@@ -103,6 +103,31 @@ export async function handleTrips(request, env, url, h) {
     const sp = url.searchParams;
     const q = quote(num(sp.get("plat")), num(sp.get("plng")), num(sp.get("dlat")), num(sp.get("dlng")), await getPricing(env));
     return q.error ? fail(400, q.error) : json(q);
+  }
+
+  // ===== محفظة الكابتن (قراءة الرصيد والحركات من D1) =====
+  if (method === "GET" && pathname === "/api/captain/wallet") {
+    const captain = await env.DB.prepare(
+      "SELECT status FROM captain_profiles WHERE user_id = ?"
+    ).bind(uid).first();
+    if (!captain || captain.status !== "approved") return fail(403, "المحفظة متاحة للكباتن المقبولين فقط.");
+
+    const balance = await env.DB.prepare(
+      "SELECT COALESCE(ROUND(SUM(amount), 2), 0) AS balance FROM wallet_ledger WHERE user_id = ?"
+    ).bind(uid).first();
+    const movements = await env.DB.prepare(
+      "SELECT id, amount, type, note, created_at FROM wallet_ledger WHERE user_id = ? ORDER BY id DESC LIMIT 50"
+    ).bind(uid).all();
+    const earnings = await env.DB.prepare(
+      "SELECT COALESCE(ROUND(SUM(price_egp - COALESCE(commission_egp, 0)), 2), 0) AS net_earnings, " +
+      "COUNT(*) AS completed_trips FROM trips WHERE captain_id = ? AND status = 'completed'"
+    ).bind(uid).first();
+
+    return json({
+      balance: Number(balance && balance.balance || 0),
+      movements: movements.results || [],
+      summary: earnings || { net_earnings: 0, completed_trips: 0 }
+    });
   }
 
   // ===== الراكب =====
