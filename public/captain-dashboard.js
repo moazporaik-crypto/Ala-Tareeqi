@@ -381,6 +381,25 @@
         }
 
         wrap.appendChild(info);
+        var wd = node('div', 'cd-wallet-info');
+        wd.appendChild(node('b', null, 'طلب سحب الأرباح'));
+        wd.appendChild(node('div', null, 'المتاح للسحب: جاري الحساب...'));
+        var wa = node('input'); wa.type = 'number'; wa.min = '1'; wa.step = '0.01'; wa.placeholder = 'مبلغ السحب بالجنيه'; wa.inputMode = 'decimal'; wa.style.cssText = 'width:100%;padding:11px;border:1px solid #cbd8ce;border-radius:10px;margin-top:8px;font:inherit';
+        var wn = node('input'); wn.maxLength = 120; wn.placeholder = 'ملاحظة أو طريقة استلام (اختياري)'; wn.style.cssText = wa.style.cssText;
+        var wb = node('button', 'cd-btn', 'إرسال طلب السحب'); wb.type = 'button'; wb.style.marginTop = '8px';
+        var we = node('div', 'cd-notice');
+        wb.addEventListener('click', function () {
+          we.textContent = ''; wb.disabled = true;
+          api('/api/captain/withdrawals', 'POST', { amount: Number(wa.value), note: wn.value.trim() }).then(function () { panel('wallet'); }).catch(function (e) { we.textContent = e.message; wb.disabled = false; });
+        });
+        wd.appendChild(wa); wd.appendChild(wn); wd.appendChild(wb); wd.appendChild(we); wrap.appendChild(wd);
+        api('/api/captain/withdrawals').then(function (x) {
+          wd.childNodes[1].textContent = 'المتاح للسحب: ' + money(x.available) + ' · المحجوز: ' + money(x.reserved);
+          var list = node('div'); list.appendChild(node('b', null, 'طلبات السحب السابقة'));
+          (x.withdrawals || []).forEach(function (w) { list.appendChild(node('div', 'cd-wallet-item', (w.status === 'pending' ? 'قيد المراجعة' : w.status === 'approved' ? 'تمت الموافقة' : 'مرفوض') + ' · ' + money(w.amount) + ' ج · ' + (w.created_at || ''))); });
+          if (!(x.withdrawals || []).length) list.appendChild(node('div', 'cd-empty', 'لا توجد طلبات سحب.'));
+          wd.appendChild(list);
+        }).catch(function () {});
         wrap.appendChild(node('h3', null, 'آخر حركات المحفظة'));
 
         if (!movements.length) {

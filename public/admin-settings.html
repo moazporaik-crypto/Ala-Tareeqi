@@ -62,6 +62,7 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" data-t="pricing" aria-selected="true">العمولة والتسعير</button>
       <button class="tab" role="tab" data-t="captains" aria-selected="false">الكباتن والمحافظ</button>
+      <button class="tab" role="tab" data-t="withdrawals" aria-selected="false">طلبات السحب</button>
     </div>
 
     <section id="t-pricing">
@@ -75,6 +76,8 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
       <p class="ok" id="so" role="status"></p>
       <button class="btn" id="save" type="button">حفظ</button>
     </section>
+
+    <section id="t-withdrawals" hidden><h3 class="sec">طلبات سحب الأرباح</h3><p class="hint">الموافقة تخصم المبلغ من محفظة الكابتن مرة واحدة، والرفض يحرر المبلغ المحجوز.</p><p class="err" id="we" role="alert"></p><div id="wlist"></div></section>
 
     <section id="t-captains" hidden>
       <div id="clist">
@@ -136,6 +139,8 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
       document.querySelectorAll(".tab").forEach(function (x) { x.setAttribute("aria-selected", String(x === t)); });
       $("t-pricing").hidden = t.dataset.t !== "pricing";
       $("t-captains").hidden = t.dataset.t !== "captains";
+      $("t-withdrawals").hidden = t.dataset.t !== "withdrawals";
+      if (t.dataset.t === "withdrawals") loadWithdrawals();
     });
   });
 
@@ -190,6 +195,32 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
   });
 
   // ===== الكباتن والمحافظ =====
+  function loadWithdrawals() {
+    var box = $("wlist"); box.textContent = "جاري تحميل الطلبات..."; $("we").textContent = "";
+    api("/api/manage/withdrawals").then(function (d) {
+      box.textContent = "";
+      if (!(d.withdrawals || []).length) { box.appendChild(el("p", "empty", "لا توجد طلبات سحب.")); return; }
+      d.withdrawals.forEach(function (w) {
+        var card = el("div", "cls");
+        card.appendChild(el("b", null, "#" + (w.captain_no || "—") + " · " + w.full_name));
+        card.appendChild(el("div", null, (w.phone || "") + " · " + money(w.amount) + " جنيه"));
+        card.appendChild(el("small", null, "الحالة: " + (w.status === "pending" ? "قيد المراجعة" : w.status === "approved" ? "مقبول" : "مرفوض") + " · " + w.created_at));
+        if (w.note) card.appendChild(el("p", "hint", w.note));
+        if (w.status === "pending") {
+          [["approve", "موافقة وخصم المبلغ"], ["reject", "رفض الطلب"]].forEach(function (a) {
+            var b = el("button", "btn" + (a[0] === "reject" ? " alt" : ""), a[1]); b.type = "button";
+            b.addEventListener("click", function () {
+              var reason = a[0] === "reject" ? (prompt("سبب الرفض (اختياري):") || "") : "";
+              b.disabled = true;
+              api("/api/manage/withdrawals/" + w.id + "/" + a[0], "POST", { reason: reason }).then(loadWithdrawals).catch(function (e) { $("we").textContent = e.message; b.disabled = false; });
+            }); card.appendChild(b);
+          });
+        }
+        box.appendChild(card);
+      });
+    }).catch(function (e) { box.textContent = ""; fail(e, $("we")); });
+  }
+
   function search() {
     var q = $("q").value.trim(), res = $("res");
     $("ce").textContent = "";
