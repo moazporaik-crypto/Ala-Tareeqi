@@ -192,11 +192,23 @@ export async function handleTrips(request, env, url, h) {
 
   if (method === "POST" && (m = pathname.match(new RegExp("^/api/trips/(" + ID + ")/cancel$")))) {
     const before = await env.DB.prepare("SELECT captain_id FROM trips WHERE id = ? AND rider_id = ? AND status = 'accepted'").bind(m[1], uid).first();
-    const r = await env.DB.prepare(
-      "UPDATE trips SET status = 'cancelled', updated_at = datetime('now') WHERE id = ? AND rider_id = ? AND status IN ('requested','accepted')"
-    ).bind(m[1], uid).run();
-    if (!r.meta.changes) return fail(409, "مش ممكن تلغي الرحلة دي دلوقتي.");
-    if (before && before.captain_id) await notify(env, before.captain_id, "الراكب لغى الرحلة", "الرحلة اللي قبلتها اتلغت. فعّل متاح عشان تستقبل طلبات تانية.");
+    const res = await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE trips SET status = 'cancelled', updated_at = datetime('now') WHERE id = ? AND rider_id = ? AND status IN ('requested','accepted')"
+      ).bind(m[1], uid),
+      // عكس عمولة القبول إذا ألغى الراكب بعد قبول الكابتن، مرة واحدة لكل خصم.
+      env.DB.prepare(
+        "INSERT INTO wallet_ledger (user_id, amount, type, note, trip_id) " +
+        "SELECT c.user_id, -c.amount, 'commission_refund', 'رد عمولة بسبب إلغاء الراكب', c.trip_id " +
+        "FROM wallet_ledger c JOIN trips t ON t.id = c.trip_id " +
+        "WHERE c.trip_id = ? AND c.type = 'commission' AND t.status = 'cancelled' " +
+        "AND (SELECT COUNT(*) FROM wallet_ledger x WHERE x.trip_id = c.trip_id AND x.type = 'commission') > " +
+        "(SELECT COUNT(*) FROM wallet_ledger x WHERE x.trip_id = c.trip_id AND x.type = 'commission_refund') " +
+        "AND c.id = (SELECT MAX(x.id) FROM wallet_ledger x WHERE x.trip_id = c.trip_id AND x.type = 'commission')"
+      ).bind(m[1]).run(),
+    ]);
+    if (!res[0].meta.changes) return fail(409, "مش ممكن تلغي الرحلة دي دلوقتي.");
+    if (before && before.captain_id) await notify(env, before.captain_id, "الراكب لغى الرحلة", "الرحلة اللي قبلتها اتلغت وتم رد عمولتها للمحفظة.");
     return json({ trip: await tripFor(env, m[1], uid) });
   }
 
@@ -265,12 +277,25 @@ export async function handleTrips(request, env, url, h) {
       }
       if (m[2] === "accept" && !cp.is_online) return fail(409, "لازم تبقى متاح عشان تقبل رحلات.");
       if (m[2] === "accept") {
-        r = await env.DB.prepare(
-          "UPDATE trips SET captain_id = ?, status = 'accepted', updated_at = datetime('now') " +
-            "WHERE id = ? AND status = 'requested' AND captain_id IS NULL AND rider_id <> ? AND car_type = ? " +
-            "AND created_at > datetime('now', '-30 minutes') " +
-            "AND NOT EXISTS (SELECT 1 FROM trips WHERE captain_id = ? AND status IN ('accepted','ongoing'))"
-        ).bind(uid, id, uid, cp.car_class, uid).run();
+        const pct = await getCommission(env);
+        const res = await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE trips SET captain_id = ?, status = 'accepted', commission_pct = ?, " +
+              "commission_egp = ROUND(price_egp * ? / 100.0, 2), updated_at = datetime('now') " +
+              "WHERE id = ? AND status = 'requested' AND captain_id IS NULL AND rider_id <> ? AND car_type = ? " +
+              "AND created_at > datetime('now', '-30 minutes') " +
+              "AND NOT EXISTS (SELECT 1 FROM trips WHERE captain_id = ? AND status IN ('accepted','ongoing'))"
+          ).bind(uid, pct, pct, id, uid, cp.car_class, uid),
+          // الخصم يتم فور نجاح القبول، ويسمح بتسجيل خصم جديد إذا سبق رد خصم محاولة قبول ملغاة.
+          env.DB.prepare(
+            "INSERT INTO wallet_ledger (user_id, amount, type, note, trip_id) " +
+            "SELECT ?, -t.commission_egp, 'commission', 'عمولة المنصة عند قبول الرحلة', t.id " +
+            "FROM trips t WHERE t.id = ? AND t.captain_id = ? AND t.status = 'accepted' " +
+            "AND (SELECT COUNT(*) FROM wallet_ledger x WHERE x.trip_id = t.id AND x.type = 'commission') = " +
+            "(SELECT COUNT(*) FROM wallet_ledger x WHERE x.trip_id = t.id AND x.type = 'commission_refund')"
+          ).bind(uid, id, uid),
+        ]);
+        r = res[0];
       } else if (m[2] === "start") {
         r = await env.DB.prepare(
           "UPDATE trips SET status = 'ongoing', updated_at = datetime('now') WHERE id = ? AND captain_id = ? AND status = 'accepted'"
@@ -278,22 +303,38 @@ export async function handleTrips(request, env, url, h) {
       } else if (m[2] === "complete") {
         const pct = await getCommission(env);
         const res = await env.DB.batch([
+          // الرحلات الجديدة تكون العمولة محسوبة ومخصومة بالفعل عند القبول؛ هذا fallback للرحلات القديمة فقط.
           env.DB.prepare(
-            "UPDATE trips SET status = 'completed', commission_pct = ?, commission_egp = ROUND(price_egp * ? / 100.0, 2), updated_at = datetime('now') " +
+            "UPDATE trips SET status = 'completed', commission_pct = COALESCE(commission_pct, ?), " +
+              "commission_egp = COALESCE(commission_egp, ROUND(price_egp * ? / 100.0, 2)), updated_at = datetime('now') " +
               "WHERE id = ? AND captain_id = ? AND status = 'ongoing'"
           ).bind(pct, pct, id, uid),
           env.DB.prepare(
             "INSERT INTO wallet_ledger (user_id, amount, type, note, trip_id) " +
-              "SELECT captain_id, -commission_egp, 'commission', 'عمولة المنصة على الرحلة', id FROM trips " +
-              "WHERE id = ? AND captain_id = ? AND status = 'completed' AND commission_egp IS NOT NULL " +
-              "AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE trip_id = ? AND type = 'commission')"
+            "SELECT captain_id, -commission_egp, 'commission', 'عمولة المنصة (تسوية رحلة قديمة)', id FROM trips " +
+            "WHERE id = ? AND captain_id = ? AND status = 'completed' AND commission_egp IS NOT NULL " +
+            "AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE trip_id = ? AND type = 'commission')"
           ).bind(id, uid, id),
         ]);
         r = res[0];
       } else {
-        r = await env.DB.prepare(
-          "UPDATE trips SET captain_id = NULL, status = 'requested', updated_at = datetime('now') WHERE id = ? AND captain_id = ? AND status = 'accepted'"
-        ).bind(id, uid).run();
+        const res = await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE trips SET captain_id = NULL, status = 'requested', updated_at = datetime('now') " +
+            "WHERE id = ? AND captain_id = ? AND status = 'accepted'"
+          ).bind(id, uid),
+          // رد العمولة عند تحرير رحلة مقبولة قبل بدء تنفيذها.
+          env.DB.prepare(
+            "INSERT INTO wallet_ledger (user_id, amount, type, note, trip_id) " +
+            "SELECT c.user_id, -c.amount, 'commission_refund', 'رد عمولة بسبب تحرير الرحلة قبل البدء', c.trip_id " +
+            "FROM wallet_ledger c JOIN trips t ON t.id = c.trip_id " +
+            "WHERE c.trip_id = ? AND c.user_id = ? AND c.type = 'commission' AND t.status = 'requested' AND t.captain_id IS NULL " +
+            "AND (SELECT COUNT(*) FROM wallet_ledger x WHERE x.trip_id = c.trip_id AND x.type = 'commission') > " +
+            "(SELECT COUNT(*) FROM wallet_ledger x WHERE x.trip_id = c.trip_id AND x.type = 'commission_refund') " +
+            "AND c.id = (SELECT MAX(x.id) FROM wallet_ledger x WHERE x.trip_id = c.trip_id AND x.type = 'commission')"
+          ).bind(id, uid),
+        ]);
+        r = res[0];
       }
       if (!r.meta.changes) {
         return fail(409, m[2] === "accept" ? "الرحلة دي اتاخدت أو عندك رحلة شغالة." : "الإجراء ده مش متاح دلوقتي.");
