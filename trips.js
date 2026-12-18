@@ -99,6 +99,7 @@ export async function handleTrips(request, env, url, h) {
   if (!(pathname === "/api/trips" ||
     pathname === "/api/quote" ||
     pathname === "/api/captain/wallet" ||
+    pathname.startsWith("/api/captain/withdrawals") ||
     pathname.startsWith("/api/push/") ||
     pathname.startsWith("/api/manage/") ||
     pathname.startsWith("/api/trips/") ||
@@ -155,6 +156,28 @@ export async function handleTrips(request, env, url, h) {
       },
       movements
     });
+  }
+
+  // ===== طلبات سحب أرباح الكابتن =====
+  if (pathname.startsWith("/api/captain/withdrawals")) {
+    const cp = await env.DB.prepare("SELECT status FROM captain_profiles WHERE user_id = ?").bind(uid).first();
+    if (!cp || cp.status !== "approved") return fail(403, "حسابك لسه ما اتقبلش ككابتن.");
+    if (method === "GET" && pathname === "/api/captain/withdrawals") {
+      const rows = await env.DB.prepare("SELECT id, amount, status, note, created_at, reviewed_at FROM wallet_withdrawals WHERE user_id = ? ORDER BY created_at DESC LIMIT 30").bind(uid).all();
+      const held = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS total FROM wallet_withdrawals WHERE user_id = ? AND status = 'pending'").bind(uid).first();
+      const bal = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS balance FROM wallet_ledger WHERE user_id = ?").bind(uid).first();
+      return json({ withdrawals: rows.results || [], reserved: Number(held?.total || 0), available: Math.max(0, Number(bal?.balance || 0) - Number(held?.total || 0)) });
+    }
+    if (method === "POST" && pathname === "/api/captain/withdrawals") {
+      const b = await readJson(request); const amount = round2(Number(b?.amount));
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 100000) return fail(400, "اكتب مبلغ سحب صحيح.");
+      const id = crypto.randomUUID(); const note = String(b?.note || "").trim().slice(0,120);
+      const result = await env.DB.prepare("INSERT INTO wallet_withdrawals (id,user_id,amount,status,note) SELECT ?, ?, ?, 'pending', ? WHERE (SELECT COALESCE(SUM(amount),0) FROM wallet_ledger WHERE user_id = ?) - (SELECT COALESCE(SUM(amount),0) FROM wallet_withdrawals WHERE user_id = ? AND status = 'pending') >= ?")
+        .bind(id, uid, amount, note || null, uid, uid, amount).run();
+      if (!result.meta?.changes) return fail(409, "الرصيد المتاح غير كافٍ أو توجد طلبات سحب حجزت الرصيد.");
+      return json({ ok: true, id, status: "pending" });
+    }
+    return fail(404, "المسار ده مش موجود.");
   }
 
   // ===== التنبيهات =====

@@ -93,6 +93,32 @@ export async function handleManage(request, env, url, h, uid) {
     return json({ captain: cap, documents: docs.results || [], ledger: ledger.results || [], stats });
   }
 
+  // ===== إدارة طلبات سحب المحافظ =====
+  if (method === "GET" && pathname === "/api/manage/withdrawals") {
+    const rows = await env.DB.prepare("SELECT w.id, w.user_id, w.amount, w.status, w.note, w.created_at, u.full_name, u.phone, cp.captain_no FROM wallet_withdrawals w JOIN users u ON u.id = w.user_id LEFT JOIN captain_profiles cp ON cp.user_id = w.user_id ORDER BY CASE w.status WHEN 'pending' THEN 0 ELSE 1 END, w.created_at DESC LIMIT 100").all();
+    return json({ withdrawals: rows.results || [] });
+  }
+  if (method === "POST" && (m = pathname.match(/^\/api\/manage\/withdrawals\/([0-9a-f-]{36})\/(approve|reject)$/))) {
+    const id = m[1], action = m[2], b = await readJson(request);
+    const req = await env.DB.prepare("SELECT id,user_id,amount,status FROM wallet_withdrawals WHERE id = ?").bind(id).first();
+    if (!req) return fail(404, "طلب السحب مش موجود.");
+    if (req.status !== "pending") return fail(409, "الطلب اتراجع فيه قبل كده.");
+    if (action === "reject") {
+      const reason = String(b?.reason || "").trim().slice(0,200);
+      const r = await env.DB.prepare("UPDATE wallet_withdrawals SET status='rejected', note=COALESCE(?,note), reviewed_by=?, reviewed_at=datetime('now') WHERE id=? AND status='pending'").bind(reason || null, uid, id).run();
+      if (!r.meta?.changes) return fail(409, "الطلب اتعالج بالفعل.");
+      await notify(env, req.user_id, "تم رفض طلب السحب", reason || "يمكنك مراجعة الإدارة لمعرفة السبب.");
+      return json({ ok: true, status: "rejected" });
+    }
+    const batch = await env.DB.batch([
+      env.DB.prepare("UPDATE wallet_withdrawals SET status='approved', reviewed_by=?, reviewed_at=datetime('now') WHERE id=? AND status='pending'").bind(uid,id),
+      env.DB.prepare("INSERT INTO wallet_ledger (user_id,amount,type,note,created_by) SELECT user_id, -amount, 'withdrawal', 'سحب أرباح معتمد', ? FROM wallet_withdrawals WHERE id=? AND status='approved' AND reviewed_by=? AND changes()=1").bind(uid,id,uid)
+    ]);
+    if (!batch?.[0]?.meta?.changes) return fail(409, "الطلب اتعالج بالفعل.");
+    await notify(env, req.user_id, "تمت الموافقة على طلب السحب", "تم اعتماد سحب " + req.amount + " جنيه.");
+    return json({ ok: true, status: "approved" });
+  }
+
   // ===== قبول / رفض / تغيير الفئة =====
   if (method === "POST" && (m = pathname.match(new RegExp("^/api/manage/captain/(" + UUID + ")/(approve|reject|class)$")))) {
     const b = await readJson(request);
