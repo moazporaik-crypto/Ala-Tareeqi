@@ -111,10 +111,21 @@ export async function handleManage(request, env, url, h, uid) {
       return json({ ok: true, status: "rejected" });
     }
     const batch = await env.DB.batch([
-      env.DB.prepare("UPDATE wallet_withdrawals SET status='approved', reviewed_by=?, reviewed_at=datetime('now') WHERE id=? AND status='pending'").bind(uid,id),
-      env.DB.prepare("INSERT INTO wallet_ledger (user_id,amount,type,note,created_by) SELECT user_id, -amount, 'withdrawal', 'سحب أرباح معتمد', ? FROM wallet_withdrawals WHERE id=? AND status='approved' AND reviewed_by=? AND changes()=1").bind(uid,id,uid)
+      env.DB.prepare(
+        "UPDATE wallet_withdrawals SET status='approved', reviewed_by=?, reviewed_at=datetime('now') " +
+        "WHERE id=? AND status='pending' AND " +
+        "(SELECT COALESCE(SUM(amount),0) FROM wallet_ledger WHERE user_id = wallet_withdrawals.user_id) >= " +
+        "(SELECT COALESCE(SUM(amount),0) FROM wallet_withdrawals WHERE user_id = wallet_withdrawals.user_id AND status='pending')"
+      ).bind(uid, id),
+      env.DB.prepare(
+        "INSERT INTO wallet_ledger (user_id,amount,type,note,created_by) " +
+        "SELECT user_id, -amount, 'withdrawal', 'سحب أرباح معتمد #' || id, ? " +
+        "FROM wallet_withdrawals WHERE id=? AND status='approved' AND reviewed_by=? " +
+        "AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE type='withdrawal' AND user_id=wallet_withdrawals.user_id AND note='سحب أرباح معتمد #' || wallet_withdrawals.id)"
+      ).bind(uid, id, uid)
     ]);
-    if (!batch?.[0]?.meta?.changes) return fail(409, "الطلب اتعالج بالفعل.");
+    if (!batch?.[0]?.meta?.changes) return fail(409, "الرصيد لم يعد كافيًا لتغطية طلبات السحب المعلقة، أو أن الطلب اتعالج بالفعل.");
+    if (!batch?.[1]?.meta?.changes) return fail(409, "تعذر تسجيل خصم السحب؛ راجع حالة الطلب قبل إعادة المحاولة.");
     await notify(env, req.user_id, "تمت الموافقة على طلب السحب", "تم اعتماد سحب " + req.amount + " جنيه.");
     return json({ ok: true, status: "approved" });
   }
