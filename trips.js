@@ -10,6 +10,7 @@ const ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const ACTIVE_RIDER = "('requested','accepted','ongoing')";
 
 const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
+const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 const inArea = (lat, lng) => lat >= AREA.latMin && lat <= AREA.latMax && lng >= AREA.lngMin && lng <= AREA.lngMax;
 
 function haversineKm(a, b, c, d) {
