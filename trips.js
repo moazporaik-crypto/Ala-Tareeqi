@@ -98,6 +98,7 @@ export async function handleTrips(request, env, url, h) {
 
   if (!(pathname === "/api/trips" ||
     pathname === "/api/quote" ||
+    pathname === "/api/captain/wallet" ||
     pathname.startsWith("/api/push/") ||
     pathname.startsWith("/api/manage/") ||
     pathname.startsWith("/api/trips/") ||
@@ -110,6 +111,50 @@ export async function handleTrips(request, env, url, h) {
 
   if (pathname.startsWith("/api/manage/")) {
     return handleManage(request, env, url, h, uid);
+  }
+
+  // ===== محفظة الكابتن =====
+
+  if (method === "GET" && pathname === "/api/captain/wallet") {
+    const cp = await env.DB.prepare(
+      "SELECT status FROM captain_profiles WHERE user_id = ?"
+    ).bind(uid).first();
+
+    if (!cp || cp.status !== "approved") {
+      return fail(403, "حسابك لسه ما اتقبلش ككابتن.");
+    }
+
+    const balanceRow = await env.DB.prepare(
+      "SELECT COALESCE(SUM(amount), 0) AS balance FROM wallet_ledger WHERE user_id = ?"
+    ).bind(uid).first();
+
+    const summary = await env.DB.prepare(
+      "SELECT COUNT(*) AS completed_trips, " +
+      "COALESCE(SUM(price_egp - COALESCE(commission_egp, 0)), 0) AS net_earnings " +
+      "FROM trips WHERE captain_id = ? AND status = 'completed'"
+    ).bind(uid).first();
+
+    const rows = await env.DB.prepare(
+      "SELECT id, amount, type, note, created_at FROM wallet_ledger " +
+      "WHERE user_id = ? ORDER BY id DESC LIMIT 50"
+    ).bind(uid).all();
+
+    const movements = (rows.results || []).map((item) => ({
+      id: item.id,
+      amount: item.amount,
+      type: item.type,
+      description: item.note || item.type,
+      created_at: item.created_at
+    }));
+
+    return json({
+      balance: Number(balanceRow?.balance || 0),
+      summary: {
+        net_earnings: Number(summary?.net_earnings || 0),
+        completed_trips: Number(summary?.completed_trips || 0)
+      },
+      movements
+    });
   }
 
   // ===== التنبيهات =====
@@ -451,7 +496,7 @@ export async function handleTrips(request, env, url, h) {
             "INSERT INTO wallet_ledger (user_id, amount, type, note, trip_id) " +
             "SELECT ?, -t.commission_egp, 'commission', 'عمولة المنصة عند قبول الرحلة', t.id " +
             "FROM trips t WHERE t.id = ? AND t.captain_id = ? AND t.status = 'accepted' " +
-            "AND t.commission_egp IS NOT NULL " +
+            "AND t.commission_egp IS NOT NULL AND changes() = 1 " +
             "AND (SELECT COUNT(*) FROM wallet_ledger w WHERE w.trip_id = t.id AND w.user_id = ? AND w.type = 'commission') " +
             "<= (SELECT COUNT(*) FROM wallet_ledger w WHERE w.trip_id = t.id AND w.user_id = ? AND w.type = 'commission_refund')"
           ).bind(uid, id, uid, uid, uid),
@@ -487,13 +532,17 @@ export async function handleTrips(request, env, url, h) {
 
           env.DB.prepare(
             "INSERT INTO wallet_ledger (user_id, amount, type, note, trip_id) " +
-            "SELECT ?, t.commission_egp, 'commission_refund', " +
+            "SELECT ?, -c.amount, 'commission_refund', " +
             "'استرداد عمولة بسبب تراجع الكابتن', t.id " +
-            "FROM trips t WHERE t.id = ? AND t.status = 'requested' " +
-            "AND t.captain_id IS NULL AND t.commission_egp IS NOT NULL " +
+            "FROM trips t JOIN wallet_ledger c ON c.id = (" +
+              "SELECT id FROM wallet_ledger WHERE trip_id = t.id " +
+              "AND user_id = ? AND type = 'commission' ORDER BY id DESC LIMIT 1" +
+            ") " +
+            "WHERE t.id = ? AND t.status = 'requested' " +
+            "AND t.captain_id IS NULL AND c.amount < 0 AND changes() = 1 " +
             "AND (SELECT COUNT(*) FROM wallet_ledger w WHERE w.trip_id = t.id AND w.user_id = ? AND w.type = 'commission') " +
             "> (SELECT COUNT(*) FROM wallet_ledger w WHERE w.trip_id = t.id AND w.user_id = ? AND w.type = 'commission_refund')"
-          ).bind(uid, id, uid, uid),
+          ).bind(uid, uid, id, uid, uid),
         ]);
 
         r = res[0];
