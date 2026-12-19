@@ -281,8 +281,14 @@ export async function handleTrips(request, env, url, h) {
 
     const summary = await env.DB.prepare(
       "SELECT COUNT(*) AS completed_trips, " +
-      "COALESCE(SUM(price_egp - COALESCE(commission_egp, 0)), 0) AS net_earnings " +
+      "COALESCE(SUM(price_egp - COALESCE(commission_egp, 0)), 0) AS net_earnings, " +
+      "COALESCE(SUM(CASE WHEN date(updated_at) = date('now','localtime') THEN price_egp - COALESCE(commission_egp,0) ELSE 0 END),0) AS today_earnings, " +
+      "COALESCE(SUM(CASE WHEN date(updated_at) >= date('now','localtime','-6 days') THEN price_egp - COALESCE(commission_egp,0) ELSE 0 END),0) AS week_earnings " +
       "FROM trips WHERE captain_id = ? AND status = 'completed'"
+    ).bind(uid).first();
+    const rewards = await env.DB.prepare(
+      "SELECT COALESCE(SUM(amount),0) AS total FROM wallet_ledger WHERE user_id = ? " +
+      "AND (LOWER(COALESCE(type,'')) LIKE '%cashback%' OR LOWER(COALESCE(type,'')) LIKE '%reward%' OR LOWER(COALESCE(type,'')) LIKE '%bonus%' OR LOWER(COALESCE(type,'')) LIKE '%مكافأة%' OR LOWER(COALESCE(type,'')) LIKE '%كاش باك%')"
     ).bind(uid).first();
 
     const rows = await env.DB.prepare(
@@ -302,6 +308,9 @@ export async function handleTrips(request, env, url, h) {
       balance: Number(balanceRow?.balance || 0),
       summary: {
         net_earnings: Number(summary?.net_earnings || 0),
+        today_earnings: Number(summary?.today_earnings || 0),
+        week_earnings: Number(summary?.week_earnings || 0),
+        cashback_rewards: Number(rewards?.total || 0),
         completed_trips: Number(summary?.completed_trips || 0)
       },
       movements
