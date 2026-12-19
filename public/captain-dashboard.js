@@ -70,6 +70,101 @@
   #cap .cd-tile{background:linear-gradient(145deg,#fff,#f7fbf8);color:#075d29}
   #cap .cd-bottom{max-width:520px;left:50%;right:auto}
   @media(max-width:380px){#cap .cd-driver h2{font-size:18px}#cap .cd-avatar{width:76px;height:76px}#cap .cd-online{padding:12px}#cap .cd-toggle{min-width:120px;font-size:14px}}
+
+  /* Final responsive driver dashboard design + strict avatar crop */
+  #cap .cd-hero{
+    padding:18px 18px 30px;
+    background:
+      radial-gradient(circle at 12% 18%,#ffffff18 0 3px,transparent 4px),
+      radial-gradient(ellipse at 90% 0%,#20b65b55,transparent 48%),
+      linear-gradient(145deg,#06491f 0%,#087b31 55%,#0ba449 100%);
+    border-radius:0 0 30px 30px;
+    min-height:190px;
+  }
+  #cap .cd-head{min-height:48px}
+  #cap .cd-brand{font-size:27px;line-height:1.15}
+  #cap .cd-brand small{font-size:12px;opacity:.9;margin-top:3px}
+  #cap .cd-driver{
+    display:flex;align-items:center;gap:14px;
+    margin-top:22px;padding:4px 2px 0;min-height:104px;
+  }
+  #cap .cd-driver>div:last-child{flex:1;min-width:0}
+  #cap .cd-avatar{
+    width:88px!important;height:88px!important;min-width:88px;
+    max-width:88px;flex:0 0 88px;aspect-ratio:1/1;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden!important;position:relative;
+    border-radius:50%!important;isolation:isolate;
+    background:#e9f5ed;color:#08752b;
+    border:3px solid #fff;box-shadow:0 5px 18px #001b0b35;
+    font-size:30px;line-height:1;
+  }
+  #cap .cd-avatar img{
+    display:block!important;
+    width:100%!important;height:100%!important;
+    min-width:100%!important;min-height:100%!important;
+    max-width:100%!important;max-height:100%!important;
+    object-fit:cover!important;object-position:center center!important;
+    position:absolute!important;inset:0!important;
+    border:0!important;border-radius:50%!important;
+    margin:0!important;padding:0!important;
+  }
+  #cap .cd-driver h2{font-size:21px;font-weight:900;line-height:1.45}
+  #cap .cd-driver p{font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+  #cap .cd-rating{font-size:13px;margin-top:7px}
+  #cap .cd-online{
+    margin:-14px 14px 15px;position:relative;z-index:1;
+    min-height:82px;padding:14px 17px;
+    border-radius:22px;background:linear-gradient(110deg,#fff,#e8f7ed);
+    border:1px solid #d5eadc;box-shadow:0 8px 22px #173c2412;
+  }
+  #cap .cd-online strong{font-size:18px}
+  #cap .cd-toggle{min-height:48px;min-width:138px;border-radius:28px}
+  #cap .cd-radius{
+    margin:0 14px 15px;padding:16px;border-radius:22px;
+    background:linear-gradient(145deg,#fff,#f5fbf7);
+    border:1px solid #dce9df;box-shadow:0 5px 16px #173c2410;
+  }
+  #cap .cd-radius label{font-size:16px}
+  #cap .cd-radius select{min-height:52px;font-size:16px;border-radius:15px}
+  #cap .cd-radius small{font-size:13px;line-height:1.8}
+  #cap .cd-stats{gap:11px;padding:0 14px 17px}
+  #cap .cd-stat{
+    min-height:105px;display:flex;flex-direction:column;
+    justify-content:center;border-radius:21px;padding:15px 10px;
+    background:linear-gradient(145deg,#fff,#fbfdfb);
+    box-shadow:0 5px 16px #173c2410;
+  }
+  #cap .cd-stat span{font-size:14px}
+  #cap .cd-stat b{font-size:25px;line-height:1.4}
+  #cap .cd-section{
+    margin:0 14px 17px;border-radius:23px;
+    border:1px solid #dce9df;box-shadow:0 6px 18px #173c2410;
+  }
+  #cap .cd-section-head{
+    min-height:58px;padding:14px 17px;
+    background:linear-gradient(105deg,#075d27,#0a963b);
+    font-size:20px;
+  }
+  #cap .cd-trip{padding:17px;background:#fff}
+  #cap .cd-trip .t-map{height:178px;border-radius:18px}
+  #cap .cd-price{font-size:25px}
+  #cap .cd-empty{padding:24px 17px;line-height:1.9}
+  #cap .cd-grid{padding:14px;gap:11px}
+  #cap .cd-tile{min-height:94px;border-radius:19px;font-size:16px}
+  #cap .cd-bottom{
+    width:min(520px,100%);max-width:520px;
+    min-height:76px;padding:8px 5px calc(8px + env(safe-area-inset-bottom,0));
+    box-shadow:0 -6px 20px #173c2414;border-radius:20px 20px 0 0;
+  }
+  #cap .cd-bottom button{font-size:13px;min-height:56px}
+  #cap .cd-bottom button b{font-size:24px}
+  @media(max-width:380px){
+    #cap .cd-avatar{width:76px!important;height:76px!important;min-width:76px;max-width:76px;flex-basis:76px}
+    #cap .cd-driver h2{font-size:18px}
+    #cap .cd-stat b{font-size:21px}
+    #cap .cd-online{margin-left:10px;margin-right:10px}
+  }
   `;
   document.head.appendChild(style);
 
