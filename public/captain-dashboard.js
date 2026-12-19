@@ -126,6 +126,54 @@
   #cap .cd-stats-new .cd-stat span{font-size:11px}
   #cap .cd-stats-new .cd-stat b{font-size:20px;line-height:1.35}
   @media(max-width:380px){#cap .cd-hero-new .cd-driver .cd-avatar{width:68px;height:68px;min-width:68px}#cap .cd-stats-new .cd-stat{min-height:66px;padding:7px 5px}#cap .cd-stats-new .cd-stat b{font-size:18px}}
+
+  /* Mobile-first final layout: compact dimensions, Egyptian plate, five-tab navigation */
+  #cap{--cd-green:#087b35;--cd-deep:#075b2a;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  #cap .cd-wrap{width:100%;max-width:560px;margin:0 auto;padding:0 0 calc(104px + env(safe-area-inset-bottom,0));box-sizing:border-box}
+  #cap .cd-hero-new{padding:clamp(12px,3.5vw,18px) clamp(12px,4vw,20px) 20px}
+  #cap .cd-head{min-height:42px}
+  #cap .cd-brand{font-size:clamp(20px,5.8vw,25px);line-height:1.15}
+  #cap .cd-brand small{font-size:11px}
+  #cap .cd-icon{width:40px;height:40px;flex:0 0 40px}
+  #cap .cd-driver-profile{direction:rtl;display:grid;grid-template-columns:clamp(62px,18vw,82px) minmax(0,1fr) minmax(88px,30%);align-items:center;gap:clamp(7px,2.2vw,12px);margin-top:14px;min-height:82px}
+  #cap .cd-driver-profile .cd-avatar{grid-column:1;grid-row:1;width:clamp(62px,18vw,82px);height:clamp(62px,18vw,82px);min-width:0;border-radius:50%;overflow:hidden;padding:0}
+  #cap .cd-driver-profile .cd-driver-info{grid-column:2;grid-row:1;min-width:0;text-align:right}
+  #cap .cd-driver-profile .cd-driver-info h2{font-size:clamp(16px,4.4vw,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #cap .cd-driver-profile .cd-driver-info p{font-size:clamp(10px,3vw,13px);white-space:normal;line-height:1.45}
+  #cap .cd-driver-profile .cd-rating{font-size:clamp(10px,2.8vw,12px);white-space:nowrap;padding:3px 7px}
+  #cap .cd-car-plate{grid-column:3;grid-row:1;align-self:center;min-width:0;border:2px solid #1d2930;border-radius:9px;background:#fff;color:#111;overflow:hidden;text-align:center;box-shadow:0 2px 5px #0002;direction:rtl}
+  #cap .cd-car-plate span{display:block;background:#0759bd;color:#fff;font-size:clamp(8px,2.2vw,10px);font-weight:900;padding:2px 3px;white-space:nowrap}
+  #cap .cd-car-plate b{display:block;font-size:clamp(12px,3.4vw,17px);line-height:1.55;letter-spacing:1px;white-space:nowrap;padding:0 2px}
+  #cap .cd-car-plate.is-empty b{font-size:10px;letter-spacing:0}
+  #cap .cd-online-new{margin:10px 12px 10px;min-height:66px;padding:9px 12px;border-radius:19px;gap:8px}
+  #cap .cd-online-new strong{font-size:clamp(15px,4.2vw,18px)}
+  #cap .cd-online-new small{font-size:clamp(10px,2.8vw,12px)}
+  #cap .cd-toggle{min-width:clamp(105px,34vw,132px);padding:8px 10px;font-size:clamp(12px,3.4vw,14px)}
+  #cap .cd-stats-new{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:0 12px 10px}
+  #cap .cd-stats-new .cd-stat{min-width:0;min-height:74px;padding:8px 3px;border-radius:15px}
+  #cap .cd-stats-new .cd-stat span{font-size:clamp(9px,2.5vw,11px);line-height:1.35;white-space:normal}
+  #cap .cd-stats-new .cd-stat b{font-size:clamp(12px,3.6vw,19px);line-height:1.35;overflow-wrap:anywhere}
+  #cap .cd-radius-new{margin:0 12px 10px;padding:10px 12px;border-radius:16px}
+  #cap .cd-radius-title{margin-bottom:5px}
+  #cap .cd-radius-title label{font-size:clamp(12px,3.5vw,14px)}
+  #cap .cd-radius-new select{min-height:40px;padding:7px 10px;font-size:13px}
+  #cap .cd-radius-new small{font-size:10px;margin-top:5px}
+  #cap .cd-requests-new{margin:0 12px 12px;border-radius:18px}
+  #cap .cd-requests-new .cd-section-head{min-height:48px;padding:9px 12px;font-size:clamp(14px,4vw,17px)}
+  #cap .cd-trip{padding:11px}
+  #cap .cd-trip .cd-route{font-size:clamp(12px,3.5vw,14px);line-height:1.65;overflow-wrap:anywhere}
+  #cap .cd-trip .cd-meta{font-size:11px;line-height:1.6}
+  #cap .cd-trip .cd-price{font-size:clamp(17px,5vw,22px)}
+  #cap .cd-trip .t-map{height:clamp(118px,36vw,158px);margin:8px 0;border-radius:13px}
+  #cap .cd-trip .cd-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  #cap .cd-trip .cd-btn{min-height:43px;padding:8px 5px;font-size:clamp(12px,3.4vw,14px);border-radius:12px}
+  #cap .cd-bottom{width:100%;max-width:560px;grid-template-columns:repeat(5,minmax(0,1fr));left:50%;right:auto;transform:translateX(-50%);padding:5px 3px calc(5px + env(safe-area-inset-bottom,0));border-radius:17px 17px 0 0;box-sizing:border-box}
+  #cap .cd-bottom button{min-width:0;min-height:54px;padding:4px 1px;font-size:clamp(9px,2.8vw,11px);white-space:nowrap}
+  #cap .cd-bottom button b{font-size:clamp(18px,5.5vw,22px);line-height:1.2}
+  #cap .cd-bottom button:active{background:#e5f5ea;border-radius:12px}
+  #cap .cd-notice{margin:6px 10px 9px;font-size:11px}
+  @media(max-width:390px){#cap .cd-stats-new{grid-template-columns:repeat(2,minmax(0,1fr))}#cap .cd-stats-new .cd-stat{min-height:62px}#cap .cd-stats-new .cd-stat span{font-size:11px}#cap .cd-stats-new .cd-stat b{font-size:18px}#cap .cd-driver-profile{grid-template-columns:64px minmax(0,1fr) 88px}}
+  @media(min-width:500px){#cap .cd-wrap{max-width:560px}#cap .cd-stats-new{grid-template-columns:repeat(4,minmax(0,1fr))}}
   `;
   document.head.appendChild(style);
 
@@ -203,13 +251,14 @@
           <div class="cd-brand">على طريقي<small>Ala Tareeqi · لوحة الكابتن</small></div>
           <button class="cd-icon" id="cd-help" aria-label="الدعم">؟</button>
         </div>
-        <div class="cd-driver">
+        <div class="cd-driver cd-driver-profile">
           <div class="cd-avatar" id="cd-avatar">ك</div>
           <div class="cd-driver-info">
-            <h2 id="cd-name">الكابتن</h2>
-            <p id="cd-car">كابتن على طريقي</p>
+            <h2 id="cd-name">جاري تحميل الاسم...</h2>
+            <p id="cd-car">جاري تحميل بيانات السيارة...</p>
             <div class="cd-rating" id="cd-rating">⭐ جاري تحميل التقييم</div>
           </div>
+          <div class="cd-car-plate" id="cd-car-plate" aria-label="رقم لوحة السيارة"><span>مصر · EGYPT</span><b>—</b></div>
         </div>
       </header>
 
@@ -245,11 +294,12 @@
       </section>
       <div id="cd-panel" class="cd-panel-new"></div>
 
-      <nav class="cd-bottom">
+      <nav class="cd-bottom" aria-label="التنقل الرئيسي">
         <button data-panel="home"><b>⌂</b>الرئيسية</button>
         <button data-panel="history"><b>◷</b>الرحلات</button>
+        <button id="cd-online-nav" type="button"><b>◉</b>متصل الآن</button>
         <button data-panel="wallet"><b>▣</b>المحفظة</button>
-        <button id="cd-account"><b>♙</b>حسابي</button>
+        <button id="cd-account" type="button"><b>♙</b>حسابي</button>
       </nav>
     `;
 
@@ -258,7 +308,8 @@
     document.getElementById('cd-toggle').addEventListener('click', toggleOnline);
     document.getElementById('cd-refresh').addEventListener('click', refresh);
     document.getElementById('cd-radius-select').addEventListener('change', saveRadius);
-    document.getElementById('cd-online-nav').addEventListener('click', toggleOnline);
+    var onlineNav = document.getElementById('cd-online-nav');
+    if (onlineNav) onlineNav.addEventListener('click', toggleOnline);
 
     document.getElementById('cd-account').addEventListener('click', function () {
       var b = document.getElementById('c-menu');
@@ -300,6 +351,12 @@
       var classNames = {economy:'اقتصادي',vip:'VIP',family:'عائلي',scooter:'سكوتر'};
       var carLine = [classNames[profile.car_class] || profile.car_class, vehicle].filter(Boolean).join(' · ');
       document.getElementById('cd-car').textContent = carLine || 'كابتن على طريقي';
+      var plate = document.getElementById('cd-car-plate');
+      if (plate) {
+        var plateValue = profile.car_plate || '';
+        plate.querySelector('b').textContent = plateValue || 'غير مسجلة';
+        plate.classList.toggle('is-empty', !plateValue);
+      }
     }).catch(function () {});
   }
 
