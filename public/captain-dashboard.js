@@ -10,6 +10,16 @@
 
   var style = document.createElement('style');
   style.textContent = `
+  #cap .cd-trip{border:1px solid #dce8df;border-radius:20px;background:#fff;padding:14px;box-shadow:0 4px 15px #1231}
+  #cap .cd-trip .cd-route{background:#f4f8f5;border-radius:12px;padding:9px 11px;margin:7px 0}
+  #cap .cd-trip .cd-price{font-size:22px;color:#087b32;font-weight:900}
+  #cap .cd-trip .cd-trip-progress{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:#f2f7f4;border-radius:15px;padding:10px;margin:10px 0;text-align:center}
+  #cap .cd-trip-progress span{font-size:12px;font-weight:800;color:#435449}
+  #cap .cd-trip-progress b{display:block;margin:0 auto 5px;width:30px;height:30px;line-height:30px;border-radius:50%;background:#078b35;color:white}
+  #cap .cd-trip-map{display:block;text-align:center;padding:10px;border-radius:13px;background:#edf8f0;color:#087b32;text-decoration:none;font-weight:900;margin:8px 0}
+  #cap .cd-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #cap .cd-btn{border-radius:14px;min-height:48px;font-weight:900}
+
   #cap{position:fixed;inset:0;z-index:44;overflow:auto;background:#eef4f0;color:#13251a;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
   #cap .a-card{max-width:520px;min-height:100%;margin:auto;background:#eef4f0;box-shadow:none;padding:0 0 92px}
   #cap .a-top{display:none} #cap .a-body{padding:0!important}
@@ -102,7 +112,7 @@
       <section class="cd-section">
         <div class="cd-section-head">
           <span>طلبات الرحلات</span>
-          <span id="cd-refresh">↻</span>
+          <button type="button" id="cd-refresh" aria-label="تحديث طلبات الرحلات">↻ تحديث</button>
         </div>
         <div id="cd-trips"><div class="cd-empty">جاري تحميل الرحلات...</div></div>
         <p class="cd-notice" id="cd-notice" role="status"></p>
@@ -272,6 +282,25 @@
     }[t.status] || 'رحلة';
 
     c.appendChild(node('div', 'cd-meta', state));
+    var progress = node('div', 'cd-trip-progress');
+    [
+      ['✓', 'تم قبول الرحلة', ['accepted','ongoing','completed'].includes(t.status)],
+      ['🚗', 'ركوب الراكب', ['ongoing','completed'].includes(t.status)],
+      ['⚑', 'إنهاء الرحلة', t.status === 'completed']
+    ].forEach(function (x) {
+      var step = node('span');
+      step.appendChild(node('b', null, x[0]));
+      step.appendChild(node('span', null, x[1]));
+      progress.appendChild(step);
+    });
+    c.appendChild(progress);
+    if (Number.isFinite(Number(t.dest_lat)) && Number.isFinite(Number(t.dest_lng))) {
+      var mapLink = node('a', 'cd-trip-map', '📍 فتح الاتجاهات على Google Maps');
+      mapLink.href = 'https://www.google.com/maps/dir/?api=1&destination=' + Number(t.dest_lat) + ',' + Number(t.dest_lng) + '&travelmode=driving';
+      mapLink.target = '_blank';
+      mapLink.rel = 'noopener';
+      c.appendChild(mapLink);
+    }
     c.appendChild(node('div', 'cd-route', '📍 الانطلاق: ' + (t.pickup_text || 'غير محدد')));
     c.appendChild(node('div', 'cd-route', '🔴 الوجهة: ' + (t.dest_text || 'غير محدد')));
     c.appendChild(node(
@@ -306,10 +335,10 @@
       action('قبول الرحلة', 'accept', false);
       action('رفض', 'decline', true);
     } else if (t.status === 'accepted') {
-      action('بدء الرحلة', 'start', false);
+      action('تم ركوب الراكب ✓', 'start', false);
       action('تحرير الرحلة', 'release', true);
     } else if (t.status === 'ongoing') {
-      action('إنهاء الرحلة', 'complete', false);
+      action('إنهاء الرحلة (نزول الراكب) ⚑', 'complete', false);
     }
 
     c.appendChild(actions);
