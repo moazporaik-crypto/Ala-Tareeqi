@@ -51,7 +51,17 @@
     ".t-err{color:#d93025;min-height:1.4em;font-size:.92rem;margin:6px 0 0}" +
     ".t-note{color:var(--mut);font-size:.9rem;margin:10px 0 0;text-align:center}" +
     ".t-map{height:260px;min-height:260px;border-radius:16px;overflow:hidden;margin:12px 0;border:1px solid var(--line)}" +
-    ".t-candidate{background:var(--gl);border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0}";
+    ".t-candidate{background:var(--gl);border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0}" +
+    ".t-picker-title{font-size:1.35rem;font-weight:900;text-align:center;margin:16px 0 12px}" +
+    ".t-option{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;border:2px solid var(--line);border-radius:18px;padding:12px;margin:10px 0;background:var(--card);cursor:pointer}" +
+    ".t-option.selected{border-color:var(--g);background:var(--gl);box-shadow:0 0 0 2px color-mix(in srgb,var(--g) 12%,transparent)}" +
+    ".t-car-icon{width:58px;height:48px;display:grid;place-items:center;background:var(--gl);border-radius:14px;font-size:2rem}" +
+    ".t-option-name{font-weight:850;font-size:1.02rem}.t-option-meta{color:var(--mut);font-size:.82rem;margin-top:4px;line-height:1.6}" +
+    ".t-option-price{font-weight:900;white-space:nowrap;font-size:1rem}.t-option-check{color:var(--g);font-weight:900;font-size:1.2rem}" +
+    ".t-picker-map{height:34vh;min-height:190px;max-height:300px;border-radius:0 0 24px 24px;overflow:hidden;margin:-18px -18px 12px}" +
+    ".t-picker-footer{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));}" +
+    ".t-picker-footer .t-btn{margin-top:0}" +
+    ".t-is-picker .t-top{display:none}.t-is-picker .t-body{padding:0 18px 18px}.t-is-picker .t-row{display:none}";
   document.head.appendChild(st);
 
   function row(box, k, v) {
@@ -99,45 +109,72 @@
   function renderTrip(t) {
     tripId = t.id;
     panel.hidden = false;
+    panel.classList.toggle("t-is-picker", t.status === "requested" && !t.rider_approved);
     $("t-head").textContent = (t.status === "accepted" && t.captain_arrived) ? "الكابتن وصل لمكانك" : (HEAD[t.status] || "");
     var b = $("t-body");
     b.textContent = "";
-    if (t.status === "requested" && !t.candidate) {
-      b.appendChild(el("div", "t-spin"));
-      b.appendChild(el("p", "t-note", "جاري البحث عن أقرب كابتن متاح..."));
+    if (t.status === "requested" && !t.rider_approved) {
+      var pickerMap = el("div", "t-picker-map");
+      b.appendChild(pickerMap);
+      if (window.AlaTripMap) window.AlaTripMap.mount(pickerMap, t, {stage:"preview"});
+      b.appendChild(el("div", "t-picker-title", "اختيار الرحلة"));
+      b.appendChild(el("p", "t-note", "اختار الكابتن والسيارة والسعر المناسب ليك"));
+      var optionsBox = el("div");
+      optionsBox.appendChild(el("div", "t-spin"));
+      optionsBox.appendChild(el("p", "t-note", "جاري تحميل الكباتن المتاحين بالقرب منك..."));
+      b.appendChild(optionsBox);
+      var pickerError = el("p", "t-err");
+      b.appendChild(pickerError);
+      var selectedCaptain = null;
+      call("/api/trips/" + t.id + "/options", "GET").then(function(d) {
+        optionsBox.textContent = "";
+        var options = d.options || [];
+        if (!options.length) {
+          optionsBox.appendChild(el("p", "t-note", "مفيش كباتن متاحين حاليًا في نطاقك. هنحدّث القائمة تلقائيًا."));
+          return;
+        }
+        var cards = [];
+        options.forEach(function(o, index) {
+          var card = el("button", "t-option" + (index === 0 ? " selected" : ""));
+          card.type = "button";
+          card.setAttribute("aria-pressed", index === 0 ? "true" : "false");
+          var car = el("div", "t-car-icon", o.car_class === "scooter" ? "🛵" : "🚘");
+          var info = el("div");
+          info.appendChild(el("div", "t-option-name", o.full_name));
+          info.appendChild(el("div", "t-option-meta", (TYPE_LBL[o.car_class] || o.car_class) + " · " + (o.car_model || "سيارة") + " · لوحة " + (o.car_plate || "غير متاح")));
+          info.appendChild(el("div", "t-option-meta", "⭐ " + (o.rating_avg || "جديد") + " · يوصلك خلال " + o.eta_minutes + " د · يبعد " + o.pickup_distance_km + " كم"));
+          var price = el("div", "t-option-price", o.price_egp + " ج.م");
+          card.appendChild(car); card.appendChild(info); card.appendChild(price);
+          card.onclick = function() {
+            selectedCaptain = o;
+            cards.forEach(function(c) { c.classList.remove("selected"); c.setAttribute("aria-pressed", "false"); });
+            card.classList.add("selected"); card.setAttribute("aria-pressed", "true");
+            confirm.textContent = "اطلب الرحلة مع " + o.full_name;
+          };
+          cards.push(card); optionsBox.appendChild(card);
+        });
+        selectedCaptain = options[0];
+        var footer = el("div", "t-picker-footer");
+        var confirm = el("button", "t-btn", "اطلب الرحلة مع " + selectedCaptain.full_name);
+        confirm.type = "button";
+        confirm.onclick = function() {
+          if (!selectedCaptain) return;
+          confirm.disabled = true; pickerError.textContent = "جاري إرسال الطلب للكابتن المختار...";
+          call("/api/trips/" + t.id + "/select", "POST", {captain_id:selectedCaptain.id})
+            .then(function(result) { renderTrip(result.trip); })
+            .catch(function(ex) { pickerError.textContent = ex.message; confirm.disabled = false; });
+        };
+        footer.appendChild(confirm); optionsBox.appendChild(footer);
+      }).catch(function(ex) { optionsBox.textContent = ""; pickerError.textContent = ex.message; });
+      if (!timer) timer = setInterval(refresh, 7000);
     }
-    row(b, "من", t.pickup_text);
-    row(b, "إلى", t.dest_text);
-    if (t.status !== "requested" || t.dispatching) {
-      row(b, "السيارة", TYPE_LBL[t.car_type] || t.car_type);
-      row(b, "السعر التقديري", t.price_egp + " ج.م");
-    } else {
-      row(b, "حالة الطلب", "بنبحث عن أقرب كابتن متاح");
+    if (t.status === "requested" && t.rider_approved) {
+      b.appendChild(el("p", "t-note", "تم إرسال اختيارك للكابتن. في انتظار تأكيده..."));
     }
-    if (t.distance_km) row(b, "مسافة الرحلة", t.distance_km + " كم تقريبًا");
-    if (t.candidate && t.status === "requested" && !t.rider_approved) {
-      var candidateBox = el("div", "t-candidate");
-      candidateBox.appendChild(el("b", null, "أقرب كابتن متاح لك"));
-      row(candidateBox, "الكابتن", t.candidate.full_name || "كابتن على طريقي");
-      row(candidateBox, "السيارة", (TYPE_LBL[t.candidate.car_class] || t.candidate.car_class || "") + " · " + (t.candidate.car_model || ""));
-      row(candidateBox, "رقم اللوحة", t.candidate.car_plate || "غير متاح");
-      row(candidateBox, "التقييم", t.candidate.rating_avg ? "⭐ " + t.candidate.rating_avg : "لا توجد تقييمات بعد");
-      row(candidateBox, "السعر", t.price_egp + " ج.م");
-      var yes = el("button", "t-btn", "موافق على الكابتن ده");
-      yes.type = "button";
-      yes.onclick = function () { yes.disabled = true; call("/api/trips/" + t.id + "/candidate", "POST", {decision:"approve"}).then(function(d){renderTrip(d.trip);}).catch(function(ex){er.textContent=ex.message;yes.disabled=false;}); };
-      var no = el("button", "t-btn alt", "اختار كابتن تاني");
-      no.type = "button";
-      no.onclick = function () { no.disabled = true; call("/api/trips/" + t.id + "/candidate", "POST", {decision:"reject"}).then(function(d){renderTrip(d.trip);}).catch(function(ex){er.textContent=ex.message;no.disabled=false;}); };
-      candidateBox.appendChild(yes); candidateBox.appendChild(no);
-      b.appendChild(candidateBox);
-    } else if (t.status === "requested" && t.rider_approved) {
-      b.appendChild(el("p", "t-note", "تم اختيار الكابتن. في انتظار تأكيده للرحلة..."));
-    }
-    if (t.status === "accepted" || t.status === "ongoing" || (t.status === "requested" && t.candidate)) {
+    if (t.status === "accepted" || t.status === "ongoing") {
       var mapBox = el("div", "t-map");
       b.appendChild(mapBox);
-      if (window.AlaTripMap) window.AlaTripMap.mount(mapBox, t, {stage: t.status === "ongoing" ? "trip" : (t.captain_arrived ? "preview" : "pickup"), driverLocation: t.candidate ? {captain_lat:t.candidate.captain_lat,captain_lng:t.candidate.captain_lng} : t.captain_location});
+      if (window.AlaTripMap) window.AlaTripMap.mount(mapBox, t, {stage: t.status === "ongoing" ? "trip" : (t.captain_arrived ? "preview" : "pickup"), driverLocation: t.captain_location});
     }
     if (t.captain) {
       var w = el("div", "t-who");
