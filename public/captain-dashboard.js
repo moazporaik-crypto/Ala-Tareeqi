@@ -238,22 +238,23 @@
   #cap .cd-wallet-brand{display:flex;align-items:center;justify-content:center;gap:9px;color:#fff;text-align:right;line-height:1.1}
   #cap .cd-wallet-brand b{display:block;font-size:clamp(22px,6vw,28px);font-weight:900;letter-spacing:-.4px}
   #cap .cd-wallet-brand small{display:block;margin-top:3px;font-size:clamp(11px,3vw,13px);font-weight:700;opacity:.95;direction:ltr;text-align:right}
-  #cap .cd-wallet-brand-icon{width:46px;height:46px;color:#fff}
-  #cap .cd-wallet-brand-icon svg{width:100%;height:100%;stroke-width:1.55}
-  #cap .cd-wallet-page-title{font-size:clamp(18px,5vw,22px);font-weight:900;color:#fff}
-  #cap .cd-wallet-icon{width:25px;height:25px;min-width:25px;display:inline-flex;align-items:center;justify-content:center;color:#08752b;vertical-align:middle}
+  #cap .cd-wallet-brand-icon{width:54px;height:42px;color:#fff;flex:0 0 54px}
+  #cap .cd-wallet-brand-icon svg{width:100%;height:100%;stroke-width:1.75}
+  #cap .cd-wallet-page-title{display:flex;align-items:center;justify-content:center;gap:8px;font-size:clamp(18px,5vw,22px);font-weight:900;color:#fff}
+  #cap .cd-wallet-title-icon{width:23px;height:23px;min-width:23px;color:#fff}
+  #cap .cd-wallet-icon{width:22px;height:22px;min-width:22px;display:inline-flex;align-items:center;justify-content:center;color:#08752b;vertical-align:middle}
   #cap .cd-wallet-icon svg{width:100%;height:100%;display:block}
-  #cap .cd-wallet-balance{min-height:190px;padding:24px 22px 24px 118px;gap:0;position:relative;display:flex;flex-direction:column;justify-content:center;text-align:right;background:radial-gradient(circle at 18% 35%,#ffffff20,transparent 34%),linear-gradient(125deg,#064c24,#078b35 58%,#075b29);border:3px solid #fff;border-radius:27px}
+  #cap .cd-wallet-balance{min-height:190px;padding:24px 22px 24px 72px;gap:0;position:relative;display:flex;flex-direction:column;justify-content:center;text-align:right;background:radial-gradient(circle at 18% 35%,#ffffff20,transparent 34%),linear-gradient(125deg,#064c24,#078b35 58%,#075b29);border:3px solid #fff;border-radius:27px}
   #cap .cd-wallet-balance:before{content:none}
-  #cap .cd-wallet-balance-icon{position:absolute;left:22px;top:50%;transform:translateY(-50%);width:78px;height:78px;min-width:78px;color:#ffffffd9;opacity:.92}
-  #cap .cd-wallet-balance-icon svg{stroke-width:1.35}
+  #cap .cd-wallet-balance-icon{position:absolute;left:22px;top:50%;transform:translateY(-50%);width:34px;height:34px;min-width:34px;color:#ffffffd9;opacity:.9}
+  #cap .cd-wallet-balance-icon svg{stroke-width:1.55}
   #cap .cd-wallet-balance span{font-size:clamp(15px,4.2vw,18px);font-weight:900}
   #cap .cd-wallet-balance strong{font-size:clamp(32px,8.8vw,44px);margin-top:10px;line-height:1.15;text-align:right}
   #cap .cd-wallet-balance small{font-size:clamp(12px,3.4vw,15px);margin-top:8px}
   #cap .cd-wallet-cards{gap:12px;margin:15px 0}
   #cap .cd-wallet-mini{min-height:112px;padding:14px 13px;gap:7px;border:2px solid #fff;border-radius:23px;align-items:flex-start}
   #cap .cd-wallet-mini:before{content:none!important}
-  #cap .cd-wallet-mini>.cd-wallet-icon{width:23px;height:23px;min-width:23px;margin-bottom:1px}
+  #cap .cd-wallet-mini>.cd-wallet-icon{width:21px;height:21px;min-width:21px;margin-bottom:1px}
   #cap .cd-wallet-mini.reward>.cd-wallet-icon{color:#b67b00}
   #cap .cd-wallet-mini.held>.cd-wallet-icon{color:#1265b8}
   #cap .cd-wallet-mini b{font-size:clamp(12px,3.5vw,15px);font-weight:900}
@@ -261,20 +262,31 @@
   #cap .cd-wallet-actions{gap:12px;margin:16px 0 18px}
   #cap .cd-wallet-action{min-height:60px;border-radius:19px;font-size:clamp(14px,4vw,17px);display:flex;align-items:center;justify-content:center;gap:8px}
   #cap .cd-wallet-action:before{content:none!important}
-  #cap .cd-wallet-action .cd-wallet-icon{width:21px;height:21px;min-width:21px;color:currentColor}
+  #cap .cd-wallet-action .cd-wallet-icon{width:19px;height:19px;min-width:19px;color:currentColor}
   #cap .cd-wallet-earn{margin:18px 0;padding:15px;border-radius:25px;background:linear-gradient(125deg,#00a94a,#075b29)}
   #cap .cd-wallet-earn h3{display:flex;align-items:center;justify-content:flex-start;gap:8px;font-size:clamp(17px,4.7vw,20px)}
-  #cap .cd-wallet-earn h3 .cd-wallet-icon{color:#fff;width:23px;height:23px;min-width:23px}
+  #cap .cd-wallet-earn h3 .cd-wallet-icon{color:#fff;width:20px;height:20px;min-width:20px}
   #cap .cd-wallet-earn-grid{padding:12px 6px;border-radius:18px}
   #cap .cd-wallet-earn-grid small{font-size:clamp(10px,2.9vw,12px)}
   #cap .cd-wallet-earn-grid b{font-size:clamp(11px,3.4vw,16px)}
   #cap .cd-wallet-item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;padding:13px 12px;border-radius:16px}
-  #cap .cd-wallet-item>.cd-wallet-icon{width:23px;height:23px;min-width:23px;padding:3px;border-radius:50%;background:#e8f5eb}
+  #cap .cd-wallet-item>.cd-wallet-icon{width:20px;height:20px;min-width:20px;padding:3px;border-radius:50%;background:#e8f5eb}
   #cap .cd-wallet-item>div{grid-column:auto}
   #cap .cd-wallet-item>strong{font-size:clamp(12px,3.6vw,15px)}
   #cap .cd-wallet-subhead{font-size:clamp(16px,4.5vw,19px)}
-  @media(max-width:390px){#cap .cd-wallet-balance{padding-left:94px;min-height:174px}#cap .cd-wallet-balance-icon{left:14px;width:66px;height:66px;min-width:66px}#cap .cd-wallet-mini{min-height:104px;padding:12px 10px}#cap .cd-wallet-item{grid-template-columns:27px minmax(0,1fr) auto;gap:7px}}
-  @media(max-width:340px){#cap .cd-wallet-balance{padding-left:80px;padding-right:14px}#cap .cd-wallet-balance-icon{left:9px;width:56px;height:56px;min-width:56px}}
+  @media(max-width:390px){#cap .cd-wallet-balance{padding-left:64px;min-height:174px}#cap .cd-wallet-balance-icon{left:16px;width:30px;height:30px;min-width:30px}#cap .cd-wallet-mini{min-height:104px;padding:12px 10px}#cap .cd-wallet-item{grid-template-columns:27px minmax(0,1fr) auto;gap:7px}}
+  @media(max-width:340px){#cap .cd-wallet-balance{padding-left:56px;padding-right:14px}#cap .cd-wallet-balance-icon{left:12px;width:26px;height:26px;min-width:26px}}
+  /* Final icon normalization: restrained line icons matching the approved wallet reference. */
+  #cap .cd-wallet-icon svg{width:100%;height:100%;display:block;stroke-width:1.65}
+  #cap .cd-wallet-balance-icon{width:34px;height:34px;min-width:34px;left:20px;top:50%;transform:translateY(-50%)}
+  #cap .cd-wallet-mini>.cd-wallet-icon{width:21px;height:21px;min-width:21px}
+  #cap .cd-wallet-item>.cd-wallet-icon{width:20px;height:20px;min-width:20px;padding:2px}
+  #cap .cd-wallet-action .cd-wallet-icon{width:19px;height:19px;min-width:19px}
+  #cap .cd-wallet-earn h3 .cd-wallet-icon{width:20px;height:20px;min-width:20px}
+  #cap .cd-wallet-brand-icon{width:54px;height:42px;min-width:54px}
+  #cap .cd-wallet-title-icon{width:21px;height:21px;min-width:21px}
+  @media(max-width:390px){#cap .cd-wallet-balance-icon{left:16px;width:30px;height:30px;min-width:30px}}
+  @media(max-width:340px){#cap .cd-wallet-balance-icon{left:12px;width:26px;height:26px;min-width:26px}}
   `;
   document.head.appendChild(style);
 
@@ -336,6 +348,7 @@
 
   function walletIcon(name, extraClass) {
     var paths = {
+      brand: '<path d="M2.5 17.5C7.2 9.8 12.8 5.7 20.8 6.2" stroke="currentColor"/><path d="M6 20.5c3.8-5.1 8-7.6 14.8-7.2" stroke="#b8e63c"/><path d="M8.5 11.8h7.2l2.1 2.5H7.2z"/><path d="M10 11.8l1.1-2h3.4l1.2 2"/>',
       wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H20v14H6.5A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 8h13a3 3 0 0 1 3 3v5h-6a3 3 0 0 1 0-6h6"/><path d="M15.5 12.5h.01"/>',
       gift: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M12 9v12M2 9h20V6H2zM12 6c-4 0-5-4-2-4 2 0 2 4 2 4zm0 0c4 0 5-4 2-4-2 0-2 4-2 4z"/>',
       lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
@@ -787,13 +800,15 @@
       var head = node('div', 'cd-page-head');
       if (title === 'محفظة الكابتن') {
         var brand = node('div', 'cd-wallet-brand');
-        brand.appendChild(walletIcon('wallet', 'cd-wallet-brand-icon'));
+        brand.appendChild(walletIcon('brand', 'cd-wallet-brand-icon'));
         var brandText = node('div');
         brandText.appendChild(node('b', null, 'على طريقي'));
         brandText.appendChild(node('small', null, 'Ala Tareeqi'));
         brand.appendChild(brandText);
         head.appendChild(brand);
-        head.appendChild(node('strong', 'cd-wallet-page-title', title));
+        var pageTitle = node('strong', 'cd-wallet-page-title', title);
+        pageTitle.appendChild(walletIcon('wallet', 'cd-wallet-title-icon'));
+        head.appendChild(pageTitle);
       } else {
         head.appendChild(node('strong', null, title));
       }
