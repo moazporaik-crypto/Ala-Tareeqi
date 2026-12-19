@@ -319,6 +319,18 @@
 
   // ===== ربط عناصر الصفحة =====
   window.AlaMapState = S;
+  window.AlaRestoreTrip = function (trip) {
+    if (!trip || !Number.isFinite(Number(trip.pickup_lat)) || !Number.isFinite(Number(trip.pickup_lng)) || !Number.isFinite(Number(trip.dest_lat)) || !Number.isFinite(Number(trip.dest_lng))) return false;
+    S.mode = null;
+    S.pickup = { lat:Number(trip.pickup_lat), lng:Number(trip.pickup_lng), text:String(trip.pickup_text || "مكان الانطلاق") };
+    S.dest = { lat:Number(trip.dest_lat), lng:Number(trip.dest_lng), text:String(trip.dest_text || "الوجهة") };
+    label("pickup"); label("dest");
+    setMarker("pickup"); setMarker("dest");
+    update();
+    var app=document.getElementById("app"); if(app) app.hidden=false;
+    window.scrollTo(0,0);
+    return true;
+  };
 
   function init() {
     var pts = document.querySelectorAll("#app .route .pt");

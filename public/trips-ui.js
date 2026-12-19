@@ -281,7 +281,7 @@
         var icon = el("div", "t-payment-icon", "✓");
         var title = el("div", "t-payment-title", "تم إنهاء الرحلة بنجاح");
         var amount = el("div", "t-payment-amount", Number(t.price_egp || 0).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2}) + " ج.م");
-        var detail = el("div", "t-payment-detail", "يرجى دفع المبلغ للسائق نقدًا");
+        var detail = el("div", "t-payment-detail", t.payment_method === "wallet" ? "تم خصم قيمة الرحلة من محفظتك." : "يرجى دفع المبلغ للسائق نقدًا");
         var done = el("button", "t-payment-ok", "موافق");
         done.type = "button";
         done.onclick = function () {
@@ -314,7 +314,8 @@
     call("/api/trips", "POST", {
       pickup_text: detail.pickup.text, dest_text: detail.dest.text,
       pickup_lat: detail.pickup.lat, pickup_lng: detail.pickup.lng,
-      dest_lat: detail.dest.lat, dest_lng: detail.dest.lng
+      dest_lat: detail.dest.lat, dest_lng: detail.dest.lng,
+      payment_method: (document.getElementById("payment-method") || {}).value || "cash"
     }).then(function (d) { msg.textContent = ""; renderTrip(d.trip); })
       .catch(function (ex) {
         if (ex.status === 409) { resumeActive(); return; }

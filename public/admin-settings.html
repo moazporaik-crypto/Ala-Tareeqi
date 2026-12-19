@@ -64,6 +64,7 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
       <button class="tab" role="tab" data-t="pricing" aria-selected="true">العمولة والتسعير</button>
       <button class="tab" role="tab" data-t="captains" aria-selected="false">الكباتن والمحافظ</button>
       <button class="tab" role="tab" data-t="withdrawals" aria-selected="false">طلبات السحب</button>
+      <button class="tab" role="tab" data-t="rider-topups" aria-selected="false">شحن محافظ الركاب</button>
       <button class="tab" role="tab" data-t="support" aria-selected="false">بيانات الدعم</button>
     </div>
 
@@ -91,6 +92,8 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
     </section>
 
     <section id="t-withdrawals" hidden><h3 class="sec">طلبات سحب الأرباح</h3><p class="hint">الموافقة تخصم المبلغ من محفظة الكابتن مرة واحدة، والرفض يحرر المبلغ المحجوز.</p><p class="err" id="we" role="alert"></p><div id="wlist"></div></section>
+
+    <section id="t-rider-topups" hidden><h3 class="sec">طلبات شحن محافظ الركاب</h3><p class="hint">لا توافق إلا بعد التأكد من استلام المبلغ فعليًا. الموافقة تضيف الرصيد مرة واحدة فقط.</p><p class="err" id="rte" role="alert"></p><div id="rtlist"></div></section>
 
     <section id="t-captains" hidden>
       <div id="clist">
@@ -150,8 +153,9 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
   document.querySelectorAll(".tab").forEach(function (t) {
     t.addEventListener("click", function () {
       document.querySelectorAll(".tab").forEach(function (x) { x.setAttribute("aria-selected", String(x === t)); });
-      ["pricing","captains","withdrawals","support"].forEach(function(k){ $("t-"+k).hidden = t.dataset.t !== k; });
+      ["pricing","captains","withdrawals","rider-topups","support"].forEach(function(k){ $("t-"+k).hidden = t.dataset.t !== k; });
       if (t.dataset.t === "withdrawals") loadWithdrawals();
+      if (t.dataset.t === "rider-topups") loadRiderTopups();
       if (t.dataset.t === "support") loadSupport();
     });
   });
@@ -246,6 +250,26 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
         box.appendChild(card);
       });
     }).catch(function (e) { box.textContent = ""; fail(e, $("we")); });
+  }
+
+  function loadRiderTopups() {
+    var box=$("rtlist"); box.textContent="جاري تحميل الطلبات..."; $("rte").textContent="";
+    api("/api/manage/rider-topups").then(function(d){
+      box.textContent="";
+      if(!(d.topups||[]).length){box.appendChild(el("p","empty","لا توجد طلبات شحن."));return;}
+      d.topups.forEach(function(t){
+        var card=el("div","cls");
+        card.appendChild(el("b",null,t.full_name+" · "+money(t.amount)+" جنيه"));
+        card.appendChild(el("div",null,(t.phone||"")+" · "+(t.channel==="cash"?"نقدي":t.channel==="transfer"?"تحويل":"محفظة إلكترونية")));
+        if(t.reference)card.appendChild(el("p","hint","المرجع: "+t.reference));
+        card.appendChild(el("small",null,"الحالة: "+(t.status==="pending"?"قيد المراجعة":t.status==="approved"?"مقبول":"مرفوض")+" · "+t.created_at));
+        if(t.status==="pending")[["approve","تأكيد استلام وإضافة الرصيد"],["reject","رفض الطلب"]].forEach(function(a){
+          var btn=el("button","btn"+(a[0]==="reject"?" alt":""),a[1]);btn.type="button";
+          btn.addEventListener("click",function(){var reason=a[0]==="reject"?(prompt("سبب الرفض:")||"تم رفض طلب الشحن بعد المراجعة."):"";btn.disabled=true;api("/api/manage/rider-topups/"+t.id+"/"+a[0],"POST",{reason:reason}).then(loadRiderTopups).catch(function(e){$("rte").textContent=e.message;btn.disabled=false;});});card.appendChild(btn);
+        });
+        box.appendChild(card);
+      });
+    }).catch(function(e){box.textContent="";fail(e,$("rte"));});
   }
 
   function search() {

@@ -40,7 +40,8 @@
     ".h-badge.red{background:#d9302522;color:#d93025}" +
     ".h-route{margin:6px 0;font-weight:600}.h-meta{color:var(--mut);font-size:.9rem}" +
     ".h-empty{color:var(--mut);text-align:center;padding:36px 0}.h-err{color:#d93025;text-align:center;padding:20px 0}" +
-    ".h-open{display:block;width:100%;font:inherit;font-weight:800;color:var(--g);background:var(--gl);border:0;border-radius:999px;padding:10px;cursor:pointer;margin-top:14px}";
+    ".h-open{display:block;width:100%;font:inherit;font-weight:800;color:var(--g);background:var(--gl);border:0;border-radius:999px;padding:10px;cursor:pointer;margin-top:14px}" +
+    ".h-repeat{display:block;width:100%;font:inherit;font-weight:800;color:#fff;background:var(--g);border:0;border-radius:999px;padding:10px;cursor:pointer;margin-top:9px}";
   document.head.appendChild(st);
 
   var panel = el("div");
@@ -71,6 +72,15 @@
     var who = role === "captain" ? t.rider_first : t.captain_name;
     if (who) meta += " · " + (role === "captain" ? "الراكب " : "الكابتن ") + who;
     c.appendChild(el("div", "h-meta", meta));
+    if (role === "rider" && t.pickup_lat != null && t.pickup_lng != null && t.dest_lat != null && t.dest_lng != null) {
+      var repeat=el("button","h-repeat","إعادة نفس الرحلة"); repeat.type="button";
+      repeat.addEventListener("click",function(){
+        if (!window.AlaRestoreTrip || !window.AlaRestoreTrip(t)) { alert("تعذر استرجاع مواقع الرحلة القديمة."); return; }
+        panel.hidden=true;
+        var m=document.getElementById("msg"); if(m) m.textContent="تم استرجاع الرحلة القديمة. راجع السعر الحالي ثم اطلب رحلتك.";
+      });
+      c.appendChild(repeat);
+    }
     return c;
   }
 
