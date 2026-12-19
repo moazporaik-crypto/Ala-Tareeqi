@@ -49,7 +49,8 @@
     "@media (prefers-reduced-motion:reduce){.t-spin{animation:none}}" +
     ".t-job{border:1px solid var(--line);border-radius:12px;padding:6px 14px 12px;margin-bottom:10px}" +
     ".t-err{color:#d93025;min-height:1.4em;font-size:.92rem;margin:6px 0 0}" +
-    ".t-note{color:var(--mut);font-size:.9rem;margin:10px 0 0;text-align:center}";
+    ".t-note{color:var(--mut);font-size:.9rem;margin:10px 0 0;text-align:center}" +
+    ".t-map-wrap{margin:14px 0;border:1px solid var(--line);border-radius:16px;padding:8px;background:var(--card)}.t-map-title{font-weight:800;margin:2px 4px 8px;color:var(--fg)}.t-trip-map{height:270px;min-height:270px;border-radius:12px;overflow:hidden}";
   document.head.appendChild(st);
 
   function row(box, k, v) {
@@ -82,10 +83,10 @@
     '<div class="t-card"><div class="t-top"><div class="t-brand">على طريقي</div><div class="t-sub" id="t-head"></div></div>' +
     '<div class="t-body" id="t-body" aria-live="polite"></div></div>';
   document.body.appendChild(panel);
-  var tripId = null, timer = null;
+  var tripId = null, timer = null, tripMapCleanup = null;
 
   function stopPoll() { if (timer) { clearInterval(timer); timer = null; } }
-  function closePanel() { stopPoll(); panel.hidden = true; tripId = null; }
+  function closePanel() { stopPoll(); if(tripMapCleanup){tripMapCleanup();tripMapCleanup=null;} panel.hidden = true; tripId = null; }
   function refresh() {
     if (!tripId) return;
     call("/api/trips/" + tripId, "GET").then(function (d) { renderTrip(d.trip); })
@@ -100,6 +101,7 @@
     $("t-head").textContent = HEAD[t.status] || "";
     var b = $("t-body");
     b.textContent = "";
+    if(tripMapCleanup){tripMapCleanup();tripMapCleanup=null;}
     if (t.status === "requested") {
       b.appendChild(el("div", "t-spin"));
     }
@@ -112,6 +114,14 @@
       row(b, "حالة الطلب", "بنبحث عن أقرب كابتن متاح");
     }
     if (t.distance_km) row(b, "مسافة الرحلة", t.distance_km + " كم تقريبًا");
+    if (t.status === "accepted" || t.status === "ongoing") {
+      var mapWrap=el("section","t-map-wrap");
+      mapWrap.appendChild(el("div","t-map-title",t.status === "ongoing" ? "متابعة مسار الرحلة وموقع الكابتن" : "مسار رحلتك على الخريطة"));
+      var mapBox=el("div","t-trip-map"); mapWrap.appendChild(mapBox); b.appendChild(mapWrap);
+      if(window.AlaTripMap) tripMapCleanup=window.AlaTripMap.render(mapBox,t,{getLiveLocation:function(){
+        return call("/api/trips/"+encodeURIComponent(t.id),"GET").then(function(d){return d.trip && d.trip.captain_location;});
+      }});
+    }
     if (t.captain) {
       var w = el("div", "t-who");
       w.appendChild(el("b", null, "الكابتن: " + t.captain.full_name));
