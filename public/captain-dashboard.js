@@ -313,7 +313,7 @@
   #cap .cd-hotbar{height:9px;border-radius:9px;background:#e6efe8;overflow:hidden;margin-top:7px}
   #cap .cd-hotbar i{display:block;height:100%;background:linear-gradient(90deg,#a6d7b2,#087b35);border-radius:9px}
   #cap .cd-safe-btn{display:block;width:100%;text-align:center;text-decoration:none;box-sizing:border-box;margin:8px 0;padding:13px;border-radius:14px;background:#087b35;color:white;font:800 15px Cairo;border:0}
-  #cap .cd-safe-btn.red{background:#b32626}
+  #cap .cd-safe-btn.red{background:#b32626}#cap .cd-safe-btn.sos{background:linear-gradient(135deg,#c62828,#8e1010);font-size:17px;box-shadow:0 5px 16px #b3262633}#cap .cd-expiry-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#cap .cd-expiry-form select,#cap .cd-expiry-form input{min-width:0;width:100%;box-sizing:border-box;padding:11px;border:1px solid #d5e2d8;border-radius:12px;font:14px Cairo;background:#fff}#cap .cd-expiry-form button{grid-column:1/-1}
   #cap .cd-badge{display:inline-block;padding:5px 10px;border-radius:20px;background:#e7f5eb;color:#087b35;font-size:12px;font-weight:900}
   `;
   document.head.appendChild(style);
@@ -1033,8 +1033,11 @@
         p.innerHTML='';addPageHead('الإشعارات');
         var list=node('div','cd-notification-list'), arr=d.notifications||[];
         if(!arr.length) list.appendChild(node('div','cd-empty','لا توجد إشعارات حتى الآن.'));
-        arr.forEach(function(n){var card=node('article','cd-notification');card.appendChild(node('b',null,n.title||'إشعار'));card.appendChild(node('div',null,n.body||''));card.appendChild(node('small',null,n.created_at||''));list.appendChild(card);});
-        p.appendChild(list);
+        function paintNotifications(items){list.innerHTML='';if(!items.length){list.appendChild(node('div','cd-empty','لا توجد إشعارات حتى الآن.'));return;}items.forEach(function(n){var card=node('article','cd-notification');card.appendChild(node('b',null,n.title||'إشعار'));card.appendChild(node('div',null,n.body||''));card.appendChild(node('small',null,n.created_at||''));list.appendChild(card);});}
+        paintNotifications(arr);p.appendChild(list);
+        var refreshNote=node('div','cd-wallet-note','يتم تحديث مركز الإشعارات تلقائيًا أثناء فتح الصفحة.');p.appendChild(refreshNote);
+        if(window.__alaCaptainNotifTimer)clearInterval(window.__alaCaptainNotifTimer);
+        window.__alaCaptainNotifTimer=setInterval(function(){if(document.hidden||!document.getElementById('cd-panel')||!document.getElementById('cd-panel').contains(list))return;api('/api/captain/notifications').then(function(x){paintNotifications(x.notifications||[]);}).catch(function(){});},20000);
       }).catch(function(e){p.innerHTML='';addPageHead('الإشعارات');p.appendChild(node('div','cd-empty','تعذر تحميل الإشعارات: '+e.message));});
       return;
     }
@@ -1087,9 +1090,9 @@
 
     if (which === 'financial') {
       loadInsights('التقرير المالي',function(d){
-        var done=completedTrips(d), now=new Date(), day=now.toISOString().slice(0,10), week=new Date(now.getTime()-6*86400000).toISOString().slice(0,10), month=day.slice(0,7);
+        var done=completedTrips(d), now=new Date();function cairoDay(dt){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(dt);}var day=cairoDay(now), week=cairoDay(new Date(now.getTime()-6*86400000)), month=day.slice(0,7);
         function net(t){return Number(t.price_egp||0)-Number(t.commission_egp||0);}
-        function inPeriod(t,kind){var dt=String(t.updated_at||t.created_at||'').slice(0,10);return kind==='day'?dt===day:kind==='week'?dt>=week:dt.slice(0,7)===month;}
+        function inPeriod(t,kind){var raw=String(t.updated_at||t.created_at||'');var parsed=new Date(raw.indexOf('T')>=0?raw:raw.replace(' ','T')+'Z');if(isNaN(parsed.getTime()))return false;var dt=cairoDay(parsed);return kind==='day'?dt===day:kind==='week'?dt>=week:dt.slice(0,7)===month;}
         function total(kind){return done.filter(function(t){return inPeriod(t,kind);}).reduce(function(a,t){return a+net(t);},0);}
         var box=insightBox('صافي أرباح الرحلات المكتملة'),grid=node('div','cd-insight-grid');
         insightStat(grid,'اليوم',money(total('day'))+' ج.م');insightStat(grid,'آخر 7 أيام',money(total('week'))+' ج.م');
@@ -1103,19 +1106,18 @@
     }
 
     if (which === 'hotspots') {
-      loadInsights('مناطق الطلب المرتفع',function(d){
-        var groups={};(d.trips||[]).forEach(function(t){var lat=Number(t.pickup_lat),lng=Number(t.pickup_lng);if(!Number.isFinite(lat)||!Number.isFinite(lng)||!lat||!lng)return;var key=lat.toFixed(2)+','+lng.toFixed(2);if(!groups[key])groups[key]={lat:lat,lng:lng,count:0,label:t.pickup_text||'منطقة طلب'};groups[key].count++;});
-        var zones=Object.keys(groups).map(function(k){return groups[k];}).sort(function(a,b){return b.count-a.count;}).slice(0,10),max=zones.length?zones[0].count:1,box=insightBox('أكثر نقاط الانطلاق تكرارًا · آخر 90 يومًا');
-        if(!zones.length)box.appendChild(node('div','cd-empty','لا تتوفر إحداثيات رحلات كافية لعرض المناطق النشطة بعد.'));
-        zones.forEach(function(z,i){var row=node('div','cd-insight-row'),left=node('div');left.appendChild(node('b',null,(i+1)+'. '+z.label));left.appendChild(node('small',null,z.lat.toFixed(3)+', '+z.lng.toFixed(3)+' · '+z.count+' رحلة'));var bar=node('div','cd-hotbar');var fill=node('i');fill.style.width=Math.max(5,z.count/max*100)+'%';bar.appendChild(fill);left.appendChild(bar);row.appendChild(left);var link=node('a','cd-badge','الخريطة');link.href='https://www.openstreetmap.org/?mlat='+z.lat+'&mlon='+z.lng+'#map=15/'+z.lat+'/'+z.lng;link.target='_blank';link.rel='noopener';row.appendChild(link);box.appendChild(row);});p.appendChild(box);
-        p.appendChild(node('div','cd-wallet-note','هذا التحليل مبني على مواقع انطلاق رحلاتك السابقة، وليس بيانات طلبات جميع الركاب لحظيًا.'));addHomeButton();
-      });return;
+      addPageHead('مناطق الطلب المرتفع');p.appendChild(node('div','cd-empty','جاري تحميل خريطة المناطق النشطة...'));
+      api('/api/captain/hotspots').then(function(d){p.innerHTML='';addPageHead('مناطق الطلب المرتفع');var zones=d.zones||[],box=insightBox('أكثر مناطق الانطلاق نشاطًا · آخر 30 يومًا');
+        if(!zones.length)box.appendChild(node('div','cd-empty','لا توجد بيانات كافية حتى الآن لعرض المناطق النشطة.'));
+        zones.forEach(function(z,i){var row=node('div','cd-insight-row'),left=node('div');left.appendChild(node('b',null,(i+1)+'. منطقة نشطة'));left.appendChild(node('small',null,z.count+' رحلة مسجلة تقريبًا'));var bar=node('div','cd-hotbar'),fill=node('i');fill.style.width=Math.max(5,z.count/zones[0].count*100)+'%';bar.appendChild(fill);left.appendChild(bar);row.appendChild(left);var link=node('a','cd-badge','عرض الخريطة');link.href='https://www.openstreetmap.org/?mlat='+z.lat+'&mlon='+z.lng+'#map=14/'+z.lat+'/'+z.lng;link.target='_blank';link.rel='noopener';row.appendChild(link);box.appendChild(row);});p.appendChild(box);p.appendChild(node('div','cd-wallet-note','البيانات مجمعة من رحلات جميع المستخدمين خلال آخر 30 يومًا، مع إخفاء بيانات الركاب وتقريب المواقع جغرافيًا.'));addHomeButton();
+      }).catch(function(e){p.innerHTML='';addPageHead('مناطق الطلب المرتفع');p.appendChild(node('div','cd-empty','تعذر تحميل المناطق: '+e.message));});return;
     }
 
     if (which === 'safety') {
       addPageHead('الأمان والطوارئ');
       var box=insightBox('اتصال سريع في حالات الطوارئ');
       [['الشرطة · 122','tel:122'],['الإسعاف · 123','tel:123'],['المطافئ · 180','tel:180']].forEach(function(x,i){var a=node('a','cd-safe-btn'+(i===0?' red':''),x[0]);a.href=x[1];box.appendChild(a);});
+      var sos=node('button','cd-safe-btn sos','🚨 إرسال استغاثة عاجلة إلى الإدارة');sos.type='button';sos.addEventListener('click',function(){if(!navigator.geolocation){notice('تحديد الموقع غير متاح. اتصل بالطوارئ مباشرة.');return;}if(!window.confirm('هل تريد إرسال بلاغ استغاثة عاجل إلى إدارة على طريقي مع موقعك الحالي؟'))return;sos.disabled=true;sos.textContent='جاري إرسال الاستغاثة...';navigator.geolocation.getCurrentPosition(function(pos){api('/api/captain/sos','POST',{lat:pos.coords.latitude,lng:pos.coords.longitude}).then(function(){notice('تم إرسال بلاغ الاستغاثة إلى الإدارة. اتصل بالطوارئ مباشرة عند وجود خطر فوري.');sos.textContent='تم إرسال الاستغاثة';}).catch(function(e){notice(e.message);sos.disabled=false;sos.textContent='🚨 إرسال استغاثة عاجلة إلى الإدارة';});},function(){notice('تعذر تحديد الموقع. اتصل بالطوارئ مباشرة.');sos.disabled=false;sos.textContent='🚨 إرسال استغاثة عاجلة إلى الإدارة';},{enableHighAccuracy:true,timeout:15000,maximumAge:0});});box.appendChild(sos);
       var share=node('button','cd-safe-btn','مشاركة موقعي الحالي');share.type='button';share.addEventListener('click',function(){if(!navigator.geolocation){notice('تحديد الموقع غير متاح على هذا الجهاز.');return;}share.disabled=true;share.textContent='جاري تحديد الموقع...';navigator.geolocation.getCurrentPosition(function(pos){var lat=pos.coords.latitude,lng=pos.coords.longitude,url='https://www.google.com/maps?q='+lat+','+lng;var text='موقعي الحالي مع على طريقي: '+url;if(navigator.share){navigator.share({title:'موقعي الحالي',text:text,url:url}).catch(function(){});}else if(navigator.clipboard){navigator.clipboard.writeText(text).then(function(){notice('تم نسخ رابط موقعك.');}).catch(function(){window.open(url,'_blank');});}else window.open(url,'_blank');share.disabled=false;share.textContent='مشاركة موقعي الحالي';},function(){notice('تعذر تحديد موقعك. فعّل GPS واسمح بالوصول للموقع.');share.disabled=false;share.textContent='مشاركة موقعي الحالي';},{enableHighAccuracy:true,timeout:15000});});box.appendChild(share);p.appendChild(box);
       var note=insightBox('إرشادات السلامة');['لا تبدأ الرحلة قبل التأكد من بيانات الطلب والراكب.','استخدم زر الطوارئ عند وجود خطر مباشر، ولا تحاول مواجهة أي شخص.','شارك موقعك مع شخص تثق به عند الحاجة.'].forEach(function(t){note.appendChild(node('div','cd-insight-row',t));});p.appendChild(note);addHomeButton();return;
     }
@@ -1125,7 +1127,9 @@
         var box=insightBox('حالة المستندات');var docs=d.documents||[],names={photo:'الصورة الشخصية',id_card:'البطاقة الشخصية',driver_license:'رخصة القيادة',car_license:'رخصة السيارة',car_front:'صورة السيارة الأمامية',car_back:'صورة السيارة الخلفية',car_interior:'صورة السيارة الداخلية',criminal_record:'الفيش الجنائي'};
         var required=Object.keys(names);required.forEach(function(k){var exists=docs.some(function(x){return x.doc_type===k;}),row=node('div','cd-insight-row'),left=node('div');left.appendChild(node('b',null,names[k]));left.appendChild(node('small',null,exists?'تم رفع المستند':'لا يوجد مستند مرفوع'));row.appendChild(left);row.appendChild(node('span','cd-badge',exists?'مرفوع':'راجع الإدارة'));box.appendChild(row);});
         var deadline=d.profile&&d.profile.criminal_record_deadline;if(deadline){var date=new Date(deadline),days=Math.ceil((date.getTime()-Date.now())/86400000),warn=insightBox('موعد انتهاء الفيش الجنائي');warn.appendChild(node('div','cd-insight-row',isNaN(days)?String(deadline):days<0?'انتهت الصلاحية منذ '+Math.abs(days)+' يوم':days<=30?'متبقي '+days+' يومًا — يُنصح بالتجديد':'متبقي '+days+' يومًا'));p.appendChild(warn);}else{box.appendChild(node('div','cd-insight-row','لا يوجد تاريخ انتهاء مسجل للفيش الجنائي.'));}
-        p.appendChild(box);var car=insightBox('بيانات السيارة');car.appendChild(node('div','cd-insight-row',(d.profile.car_model||'موديل غير مسجل')+' · '+(d.profile.car_plate||'لوحة غير مسجلة')));p.appendChild(car);p.appendChild(node('div','cd-wallet-note','حالة الرفع لا تعني أن المستند ساري أو معتمد؛ راجع الإدارة عند وجود مستند ناقص أو قرب انتهاء الصلاحية.'));addHomeButton();
+        p.appendChild(box);var car=insightBox('بيانات السيارة');car.appendChild(node('div','cd-insight-row',(d.profile.car_model||'موديل غير مسجل')+' · '+(d.profile.car_plate||'لوحة غير مسجلة')));p.appendChild(car);
+        var expiry=insightBox('مواعيد انتهاء المستندات');p.appendChild(expiry);api('/api/captain/document-expiry').then(function(x){var dates=x.expiries||[],labels={id_card:'البطاقة الشخصية',driver_license:'رخصة القيادة',car_license:'رخصة السيارة',criminal_record:'الفيش الجنائي'};Object.keys(labels).forEach(function(k){var found=dates.find(function(v){return v.doc_type===k;});var row=node('div','cd-insight-row');row.appendChild(node('b',null,labels[k]));var status='لم يُحدد التاريخ';if(found){var days=Math.ceil((new Date(found.expires_on+'T23:59:59').getTime()-Date.now())/86400000);status=days<0?'منتهي منذ '+Math.abs(days)+' يوم':days<=30?'ينتهي خلال '+days+' يوم':found.expires_on;}row.appendChild(node('span','cd-badge',status));expiry.appendChild(row);});var form=node('div','cd-expiry-form'),sel=node('select'),date=node('input'),save=node('button','cd-sub-action primary','حفظ تاريخ الانتهاء');sel.innerHTML='<option value="">اختر المستند</option><option value="id_card">البطاقة الشخصية</option><option value="driver_license">رخصة القيادة</option><option value="car_license">رخصة السيارة</option><option value="criminal_record">الفيش الجنائي</option>';date.type='date';save.type='button';save.addEventListener('click',function(){if(!sel.value||!date.value){notice('اختر المستند وتاريخ الانتهاء.');return;}save.disabled=true;api('/api/captain/document-expiry','POST',{doc_type:sel.value,expires_on:date.value}).then(function(){notice('تم حفظ موعد انتهاء المستند.');panel('documents');}).catch(function(e){notice(e.message);save.disabled=false;});});form.appendChild(sel);form.appendChild(date);form.appendChild(save);expiry.appendChild(form);}).catch(function(e){expiry.appendChild(node('div','cd-wallet-note','تعذر تحميل تواريخ المستندات: '+e.message));});
+        p.appendChild(node('div','cd-wallet-note','أدخل تاريخ الانتهاء الفعلي لكل مستند؛ ستظهر تنبيهات عند اقتراب الموعد. تاريخ الفيش الجنائي المسجل في ملفك يُعرض كذلك.'));addHomeButton();
       });return;
     }
 
