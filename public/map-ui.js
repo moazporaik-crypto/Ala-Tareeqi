@@ -273,8 +273,23 @@
     var keep = {};
     (items || []).forEach(function(d){
       var id=String(d.id); keep[id]=true;
-      var html='<div aria-label="سيارة كابتن متاح" style="width:38px;height:38px;display:grid;place-items:center;background:#fff;border:2px solid #087b2d;border-radius:50%;box-shadow:0 2px 8px #0004;font-size:21px">🚘</div>';
-      var icon=window.L.divIcon({className:'',html:html,iconSize:[38,38],iconAnchor:[19,19]});
+      // علامة سيارة مخصصة لـ«على طريقي» — منظور علوي أبيض مع تفاصيل خضراء.
+      var html =
+        '<div role="img" aria-label="سيارة كابتن على طريقي" style="width:48px;height:56px;display:grid;place-items:center;filter:drop-shadow(0 3px 4px #0005)">' +
+          '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56" aria-hidden="true">' +
+            '<ellipse cx="24" cy="28" rx="22" ry="26" fill="#087b35" opacity=".16"/>' +
+            '<path d="M14 5 Q24 1 34 5 L39 14 L42 39 Q42 48 34 51 L14 51 Q6 48 6 39 L9 14 Z" fill="#087b35" stroke="#075c29" stroke-width="1.5"/>' +
+            '<path d="M16 7 Q24 4 32 7 L36 14 L38 38 Q38 45 32 47 L16 47 Q10 45 10 38 L12 14 Z" fill="#fff" stroke="#d7e5dc" stroke-width="1.2"/>' +
+            '<path d="M14 16 Q24 12 34 16 L35 25 Q24 28 13 25 Z" fill="#24333a" stroke="#a9b8b0" stroke-width="1"/>' +
+            '<path d="M13 29 Q24 32 35 29 L34 39 Q24 43 14 39 Z" fill="#e9f4ed" stroke="#c5d8cc" stroke-width="1"/>' +
+            '<path d="M18 32 Q24 34 30 32 L29 38 Q24 40 19 38 Z" fill="#0b8a3d"/>' +
+            '<path d="M10 13 L7 17 L8 23 L12 22 M38 13 L41 17 L40 23 L36 22" fill="#26343a" stroke="#fff" stroke-width="1"/>' +
+            '<path d="M17 6 L31 6" stroke="#0b8a3d" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<path d="M17 46 L31 46" stroke="#0b8a3d" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<circle cx="13" cy="12" r="1.8" fill="#f8d56b"/><circle cx="35" cy="12" r="1.8" fill="#f8d56b"/>' +
+          '</svg>' +
+        '</div>';
+      var icon=window.L.divIcon({className:'',html:html,iconSize:[48,56],iconAnchor:[24,28]});
       if(captainLayers[id]) { captainLayers[id].setLatLng([d.lat,d.lng]); captainLayers[id].setIcon(icon); }
       else { captainLayers[id]=window.L.marker([d.lat,d.lng],{icon:icon}).addTo(map); }
     });
