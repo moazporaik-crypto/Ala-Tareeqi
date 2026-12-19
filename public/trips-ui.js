@@ -101,7 +101,7 @@
     '<div class="t-card"><div class="t-top"><div class="t-brand">على طريقي</div><div class="t-sub" id="t-head"></div></div>' +
     '<div class="t-body" id="t-body" aria-live="polite"></div></div>';
   document.body.appendChild(panel);
-  var tripId = null, timer = null;
+  var tripId = null, timer = null, paymentAcknowledgedTripId = null;
 
   function stopPoll() { if (timer) { clearInterval(timer); timer = null; } }
   function closePanel() { stopPoll(); panel.hidden = true; tripId = null; }
@@ -208,7 +208,7 @@
       if (!timer) timer = setInterval(refresh, 4000);
     } else {
       stopPoll();
-      if (t.status === "completed") {
+      if (t.status === "completed" && paymentAcknowledgedTripId !== t.id) {
         var overlay = el("div", "t-payment-overlay");
         var dialog = el("section", "t-payment-dialog");
         dialog.setAttribute("role", "dialog");
@@ -219,13 +219,17 @@
         var detail = el("div", "t-payment-detail", "يرجى دفع المبلغ للسائق نقدًا");
         var done = el("button", "t-payment-ok", "موافق");
         done.type = "button";
-        done.onclick = closePanel;
+        done.onclick = function () {
+          paymentAcknowledgedTripId = t.id;
+          overlay.remove();
+          renderTrip(t);
+        };
         dialog.appendChild(icon); dialog.appendChild(title); dialog.appendChild(amount); dialog.appendChild(detail); dialog.appendChild(done);
         overlay.appendChild(dialog);
         b.appendChild(overlay);
         done.focus();
       } else {
-        var done = el("button", "t-btn", "تمام");
+        var done = el("button", "t-btn", "العودة للرئيسية");
         done.type = "button";
         done.onclick = closePanel;
         b.appendChild(done);

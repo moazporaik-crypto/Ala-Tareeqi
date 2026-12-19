@@ -94,6 +94,7 @@
   cap.hidden = true;
   cap.innerHTML =
     '<div class="a-card"><div class="a-top"><button class="a-back" id="c-menu" type="button">الحساب ⋮</button>' +
+    '<button class="a-back" id="c-rider" type="button">العودة لوضع الراكب ←</button>' +
     '<div class="a-brand">على طريقي</div><div class="c-sub">تسجيل كابتن</div></div>' +
     '<div class="a-body" id="c-body" aria-live="polite"></div></div>';
   document.body.appendChild(cap);
@@ -180,6 +181,7 @@
   $("a-cap").addEventListener("click", function () { closeAuth(); showMode("captain"); });
   $("a-out").addEventListener("click", doLogout);
   $("c-menu").addEventListener("click", function () { openAuth("account"); });
+  $("c-rider").addEventListener("click", function () { closeAuth(); showMode("rider"); });
 
   $("a-form").addEventListener("submit", function (e) {
     e.preventDefault();
