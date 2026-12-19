@@ -249,7 +249,7 @@ export async function handleTrips(request, env, url, h) {
     pathname === "/api/nearby-captains" ||
     pathname === "/api/captain/location" ||
     pathname === "/api/captain/wallet" ||
-    pathname === "/api/captain/notifications" || pathname === "/api/captain/support" || pathname === "/api/captain/documents" || pathname === "/api/captain/insights" ||
+    pathname === "/api/captain/notifications" || pathname === "/api/captain/support" || pathname === "/api/captain/documents" || pathname === "/api/captain/insights" || pathname === "/api/captain/sos" || pathname === "/api/captain/hotspots" || pathname === "/api/captain/document-expiry" ||
     pathname.startsWith("/api/captain/withdrawals") ||
     pathname.startsWith("/api/push/") ||
     pathname.startsWith("/api/manage/") ||
@@ -292,6 +292,53 @@ export async function handleTrips(request, env, url, h) {
       email: cfg.support_email || "",
       message: cfg.support_message || "فريق دعم على طريقي جاهز لمساعدتك."
     });
+  }
+
+  // ===== استغاثة الكابتن: حفظ موقع البلاغ وإشعار جميع حسابات الإدارة =====
+  if (method === "POST" && pathname === "/api/captain/sos") {
+    const b = await readJson(request);
+    const lat = num(b && b.lat), lng = num(b && b.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !inArea(lat, lng)) return fail(400, "تعذر تحديد موقعك داخل نطاق الخدمة.");
+    const captain = await env.DB.prepare("SELECT full_name, phone FROM users WHERE id = ?").bind(uid).first();
+    const profile = await env.DB.prepare("SELECT car_plate, captain_no FROM captain_profiles WHERE user_id = ? AND status = 'approved'").bind(uid).first();
+    if (!profile) return fail(403, "خدمة الاستغاثة متاحة للكباتن المعتمدين فقط.");
+    const mapUrl = "https://www.google.com/maps?q=" + lat + "," + lng;
+    const body = "بلاغ استغاثة عاجل من " + (captain?.full_name || "كابتن") + " · رقم " + (profile.captain_no || "—") + " · هاتف " + (captain?.phone || "—") + " · السيارة " + (profile.car_plate || "—") + " · الموقع: " + mapUrl;
+    const admins = await env.DB.prepare("SELECT id FROM users WHERE is_admin = 1").all();
+    if (!(admins.results || []).length) return fail(503, "تعذر الوصول إلى حسابات الإدارة. اتصل بالطوارئ مباشرة إذا كان هناك خطر فوري.");
+    for (const admin of (admins.results || [])) {
+      await env.DB.prepare("INSERT INTO notifications (user_id, title, body) VALUES (?, ?, ?)").bind(admin.id, "🚨 استغاثة عاجلة من كابتن", body).run();
+    }
+    await notify(env, uid, "تم إرسال بلاغ الاستغاثة", "تم تسجيل البلاغ وإرسال موقعك إلى حسابات الإدارة. اتصل بالطوارئ مباشرة إذا كان هناك خطر فوري.");
+    return json({ ok: true, admins_notified: (admins.results || []).length });
+  }
+
+  // ===== مناطق الطلب على مستوى الخدمة: بيانات مجمعة ومخفية الهوية =====
+  if (method === "GET" && pathname === "/api/captain/hotspots") {
+    const rows = await env.DB.prepare(
+      "SELECT ROUND(pickup_lat, 2) AS lat, ROUND(pickup_lng, 2) AS lng, COUNT(*) AS count " +
+      "FROM trips WHERE pickup_lat BETWEEN 30.7 AND 31.4 AND pickup_lng BETWEEN 29.4 AND 30.2 " +
+      "AND datetime(created_at) >= datetime('now','-30 days') GROUP BY ROUND(pickup_lat,2), ROUND(pickup_lng,2) " +
+      "HAVING COUNT(*) >= 3 ORDER BY count DESC LIMIT 20"
+    ).all();
+    return json({ zones: (rows.results || []).map(x => ({ lat: Number(x.lat), lng: Number(x.lng), count: Number(x.count) })) });
+  }
+
+  // ===== تواريخ انتهاء مستندات المركبة والكابتن =====
+  if (pathname === "/api/captain/document-expiry") {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS captain_document_expiries (user_id TEXT NOT NULL, doc_type TEXT NOT NULL, expires_on TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(user_id, doc_type))").run();
+    if (method === "GET") {
+      const rows = await env.DB.prepare("SELECT doc_type, expires_on FROM captain_document_expiries WHERE user_id = ? ORDER BY expires_on").bind(uid).all();
+      return json({ expiries: rows.results || [] });
+    }
+    if (method === "POST") {
+      const b = await readJson(request);
+      const allowed = new Set(["id_card", "driver_license", "car_license", "criminal_record"]);
+      const type = String(b && b.doc_type || ""), date = String(b && b.expires_on || "");
+      if (!allowed.has(type) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z"))) return fail(400, "اختر مستندًا وتاريخ انتهاء صحيحًا.");
+      await env.DB.prepare("INSERT INTO captain_document_expiries (user_id, doc_type, expires_on, updated_at) VALUES (?, ?, ?, datetime('now')) ON CONFLICT(user_id, doc_type) DO UPDATE SET expires_on = excluded.expires_on, updated_at = datetime('now')").bind(uid, type, date).run();
+      return json({ ok: true });
+    }
   }
 
   // ===== بيانات مركز أداء الكابتن والتقارير والمناطق النشطة =====
