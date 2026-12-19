@@ -228,7 +228,7 @@ export async function handleTrips(request, env, url, h) {
   if (method === "GET" && pathname === "/api/nearby-captains") {
     const lat = num(url.searchParams.get("lat"));
     const lng = num(url.searchParams.get("lng"));
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !inArea(lat, lng)) return fail(400, "حدد موقع الانطلاق داخل منطقة الخدمة.");
+    const hasOrigin = Number.isFinite(lat) && Number.isFinite(lng) && inArea(lat, lng);
     const rows = await env.DB.prepare(
       "SELECT cp.user_id AS id, cp.car_class, cp.car_model, cp.captain_lat AS lat, cp.captain_lng AS lng " +
       "FROM captain_profiles cp WHERE cp.status = 'approved' AND cp.is_online = 1 " +
@@ -236,7 +236,10 @@ export async function handleTrips(request, env, url, h) {
       "AND cp.location_updated_at >= datetime('now', '-2 minutes') " +
       "AND cp.car_class IN ('economy','vip') LIMIT 100"
     ).all();
-    const list = (rows.results || []).map(x => ({ ...x, distance_km: Math.round(haversineKm(lat,lng,Number(x.lat),Number(x.lng))*10)/10 }));
+    const list = (rows.results || []).map(x => ({
+      ...x,
+      distance_km: hasOrigin ? Math.round(haversineKm(lat,lng,Number(x.lat),Number(x.lng))*10)/10 : null
+    }));
     return json({ captains: list });
   }
 
