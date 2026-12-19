@@ -232,6 +232,49 @@
   #cap .cd-bottom button b{font-size:clamp(20px,5.7vw,24px)}
   @media(max-width:360px){#cap .cd-wallet-mini{min-height:104px;padding:12px 9px}#cap .cd-wallet-earn-grid b{font-size:10px}#cap .cd-wallet-methods{grid-template-columns:1fr}#cap .cd-wallet-method{min-height:48px}}
   @media(min-width:561px){#cap .cd-wrap.cd-subpage .cd-wallet{padding-left:18px;padding-right:18px}#cap .cd-bottom{left:50%;transform:translateX(-50%)}}
+
+  /* المرجع المعتمد لمحفظة الكابتن: أيقونات خطية صغيرة وترويسة بلا زر رجوع */
+  #cap .cd-page-head:has(.cd-wallet-brand){min-height:112px;padding:13px 20px 15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:radial-gradient(circle at 8% 10%,#ffffff20,transparent 28%),linear-gradient(125deg,#064c24,#078b35 58%,#075b29);box-shadow:0 5px 16px #075b2925}
+  #cap .cd-wallet-brand{display:flex;align-items:center;justify-content:center;gap:9px;color:#fff;text-align:right;line-height:1.1}
+  #cap .cd-wallet-brand b{display:block;font-size:clamp(22px,6vw,28px);font-weight:900;letter-spacing:-.4px}
+  #cap .cd-wallet-brand small{display:block;margin-top:3px;font-size:clamp(11px,3vw,13px);font-weight:700;opacity:.95;direction:ltr;text-align:right}
+  #cap .cd-wallet-brand-icon{width:46px;height:46px;color:#fff}
+  #cap .cd-wallet-brand-icon svg{width:100%;height:100%;stroke-width:1.55}
+  #cap .cd-wallet-page-title{font-size:clamp(18px,5vw,22px);font-weight:900;color:#fff}
+  #cap .cd-wallet-icon{width:25px;height:25px;min-width:25px;display:inline-flex;align-items:center;justify-content:center;color:#08752b;vertical-align:middle}
+  #cap .cd-wallet-icon svg{width:100%;height:100%;display:block}
+  #cap .cd-wallet-balance{min-height:190px;padding:24px 22px 24px 118px;gap:0;position:relative;display:flex;flex-direction:column;justify-content:center;text-align:right;background:radial-gradient(circle at 18% 35%,#ffffff20,transparent 34%),linear-gradient(125deg,#064c24,#078b35 58%,#075b29);border:3px solid #fff;border-radius:27px}
+  #cap .cd-wallet-balance:before{content:none}
+  #cap .cd-wallet-balance-icon{position:absolute;left:22px;top:50%;transform:translateY(-50%);width:78px;height:78px;min-width:78px;color:#ffffffd9;opacity:.92}
+  #cap .cd-wallet-balance-icon svg{stroke-width:1.35}
+  #cap .cd-wallet-balance span{font-size:clamp(15px,4.2vw,18px);font-weight:900}
+  #cap .cd-wallet-balance strong{font-size:clamp(32px,8.8vw,44px);margin-top:10px;line-height:1.15;text-align:right}
+  #cap .cd-wallet-balance small{font-size:clamp(12px,3.4vw,15px);margin-top:8px}
+  #cap .cd-wallet-cards{gap:12px;margin:15px 0}
+  #cap .cd-wallet-mini{min-height:112px;padding:14px 13px;gap:7px;border:2px solid #fff;border-radius:23px;align-items:flex-start}
+  #cap .cd-wallet-mini:before{content:none!important}
+  #cap .cd-wallet-mini>.cd-wallet-icon{width:23px;height:23px;min-width:23px;margin-bottom:1px}
+  #cap .cd-wallet-mini.reward>.cd-wallet-icon{color:#b67b00}
+  #cap .cd-wallet-mini.held>.cd-wallet-icon{color:#1265b8}
+  #cap .cd-wallet-mini b{font-size:clamp(12px,3.5vw,15px);font-weight:900}
+  #cap .cd-wallet-mini strong{font-size:clamp(20px,5.8vw,26px);text-align:right;width:100%}
+  #cap .cd-wallet-actions{gap:12px;margin:16px 0 18px}
+  #cap .cd-wallet-action{min-height:60px;border-radius:19px;font-size:clamp(14px,4vw,17px);display:flex;align-items:center;justify-content:center;gap:8px}
+  #cap .cd-wallet-action:before{content:none!important}
+  #cap .cd-wallet-action .cd-wallet-icon{width:21px;height:21px;min-width:21px;color:currentColor}
+  #cap .cd-wallet-earn{margin:18px 0;padding:15px;border-radius:25px;background:linear-gradient(125deg,#00a94a,#075b29)}
+  #cap .cd-wallet-earn h3{display:flex;align-items:center;justify-content:flex-start;gap:8px;font-size:clamp(17px,4.7vw,20px)}
+  #cap .cd-wallet-earn h3 .cd-wallet-icon{color:#fff;width:23px;height:23px;min-width:23px}
+  #cap .cd-wallet-earn-grid{padding:12px 6px;border-radius:18px}
+  #cap .cd-wallet-earn-grid small{font-size:clamp(10px,2.9vw,12px)}
+  #cap .cd-wallet-earn-grid b{font-size:clamp(11px,3.4vw,16px)}
+  #cap .cd-wallet-item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;padding:13px 12px;border-radius:16px}
+  #cap .cd-wallet-item>.cd-wallet-icon{width:23px;height:23px;min-width:23px;padding:3px;border-radius:50%;background:#e8f5eb}
+  #cap .cd-wallet-item>div{grid-column:auto}
+  #cap .cd-wallet-item>strong{font-size:clamp(12px,3.6vw,15px)}
+  #cap .cd-wallet-subhead{font-size:clamp(16px,4.5vw,19px)}
+  @media(max-width:390px){#cap .cd-wallet-balance{padding-left:94px;min-height:174px}#cap .cd-wallet-balance-icon{left:14px;width:66px;height:66px;min-width:66px}#cap .cd-wallet-mini{min-height:104px;padding:12px 10px}#cap .cd-wallet-item{grid-template-columns:27px minmax(0,1fr) auto;gap:7px}}
+  @media(max-width:340px){#cap .cd-wallet-balance{padding-left:80px;padding-right:14px}#cap .cd-wallet-balance-icon{left:9px;width:56px;height:56px;min-width:56px}}
   `;
   document.head.appendChild(style);
 
@@ -289,6 +332,23 @@
     if (cls) n.className = cls;
     if (txt !== undefined) n.textContent = txt;
     return n;
+  }
+
+  function walletIcon(name, extraClass) {
+    var paths = {
+      wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H20v14H6.5A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 8h13a3 3 0 0 1 3 3v5h-6a3 3 0 0 1 0-6h6"/><path d="M15.5 12.5h.01"/>',
+      gift: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M12 9v12M2 9h20V6H2zM12 6c-4 0-5-4-2-4 2 0 2 4 2 4zm0 0c4 0 5-4 2-4-2 0-2 4-2 4z"/>',
+      lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      withdraw: '<path d="M7 17 17 7M8 7h9v9"/>',
+      chart: '<path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 5-7"/>',
+      car: '<path d="m5 11 2-5h10l2 5M3 11h18v7H3z"/><path d="M6 18v2m12-2v2M6 14h.01M18 14h.01"/>',
+      percent: '<path d="m19 5-14 14"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/> '
+    };
+    var span = node('span', 'cd-wallet-icon' + (extraClass ? ' ' + extraClass : ''));
+    span.setAttribute('aria-hidden', 'true');
+    span.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (paths[name] || paths.wallet) + '</svg>';
+    return span;
   }
 
   function mount() {
@@ -723,13 +783,26 @@
 
     if (which === 'home') return;
 
-    function addPageHead(title) {
+    function addPageHead(title, showBack) {
       var head = node('div', 'cd-page-head');
-      head.appendChild(node('strong', null, title));
-      var back = node('button', 'cd-page-back', '→ الرئيسية');
-      back.type = 'button';
-      back.addEventListener('click', function () { panel('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-      head.appendChild(back);
+      if (title === 'محفظة الكابتن') {
+        var brand = node('div', 'cd-wallet-brand');
+        brand.appendChild(walletIcon('wallet', 'cd-wallet-brand-icon'));
+        var brandText = node('div');
+        brandText.appendChild(node('b', null, 'على طريقي'));
+        brandText.appendChild(node('small', null, 'Ala Tareeqi'));
+        brand.appendChild(brandText);
+        head.appendChild(brand);
+        head.appendChild(node('strong', 'cd-wallet-page-title', title));
+      } else {
+        head.appendChild(node('strong', null, title));
+      }
+      if (showBack !== false) {
+        var back = node('button', 'cd-page-back', '→ الرئيسية');
+        back.type = 'button';
+        back.addEventListener('click', function () { panel('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+        head.appendChild(back);
+      }
       p.appendChild(head);
     }
 
@@ -761,11 +834,11 @@
     }
 
     if (which === 'wallet') {
-      addPageHead('محفظة الكابتن');
+      addPageHead('محفظة الكابتن', false);
       p.appendChild(node('div', 'cd-empty', 'جاري تحميل بيانات المحفظة...'));
       Promise.all([api('/api/captain/wallet'), api('/api/captain/withdrawals')]).then(function (result) {
         p.innerHTML = '';
-        addPageHead('محفظة الكابتن');
+        addPageHead('محفظة الكابتن', false);
         var d = result[0] || {}, wdata = result[1] || {};
         var summary = d.summary || {}, movements = d.movements || [];
         var balance = Number(d.balance || 0), reserved = Number(wdata.reserved || 0);
@@ -773,6 +846,7 @@
         var wrap = node('div', 'cd-wallet');
 
         var balanceBox = node('div', 'cd-wallet-balance');
+        balanceBox.appendChild(walletIcon('wallet', 'cd-wallet-balance-icon'));
         balanceBox.appendChild(node('span', null, 'الرصيد المتاح للكابتن'));
         balanceBox.appendChild(node('strong', null, money(available)));
         balanceBox.appendChild(node('small', null, 'الرصيد المتاح للسحب أو الاستخدام'));
@@ -780,22 +854,28 @@
 
         var cards = node('div', 'cd-wallet-cards');
         var rewards = node('div', 'cd-wallet-mini reward');
+        rewards.appendChild(walletIcon('gift'));
         rewards.appendChild(node('b', null, 'الكاش باك والمكافآت'));
         rewards.appendChild(node('strong', null, money(summary.cashback_rewards || 0)));
         var held = node('div', 'cd-wallet-mini held');
+        held.appendChild(walletIcon('lock'));
         held.appendChild(node('b', null, 'الرصيد المحجوز'));
         held.appendChild(node('strong', null, money(reserved)));
         cards.appendChild(rewards); cards.appendChild(held); wrap.appendChild(cards);
 
         var actions = node('div', 'cd-wallet-actions');
         var withdraw = node('button', 'cd-wallet-action outline', 'سحب الرصيد');
+        withdraw.insertBefore(walletIcon('withdraw'), withdraw.firstChild);
         var topup = node('button', 'cd-wallet-action', 'شحن المحفظة');
+        topup.insertBefore(walletIcon('plus'), topup.firstChild);
         topup.type = 'button';
         topup.addEventListener('click', function () { alert('شحن محفظة الكابتن غير متاح إلكترونياً حالياً.'); });
         actions.appendChild(withdraw); actions.appendChild(topup); wrap.appendChild(actions);
 
         var earn = node('div', 'cd-wallet-earn');
-        earn.appendChild(node('h3', null, 'إجمالي أرباحك'));
+        var earnTitle = node('h3', null, 'إجمالي أرباحك');
+        earnTitle.insertBefore(walletIcon('chart'), earnTitle.firstChild);
+        earn.appendChild(earnTitle);
         var earnGrid = node('div', 'cd-wallet-earn-grid');
         [[ 'أرباح اليوم', summary.today_earnings ], ['أرباح الأسبوع', summary.week_earnings], ['إجمالي الأرباح', summary.net_earnings ]].forEach(function (item) {
           var cell = node('div'); cell.appendChild(node('small', null, item[0])); cell.appendChild(node('b', null, money(item[1] || 0))); earnGrid.appendChild(cell);
@@ -836,7 +916,10 @@
         if (!movements.length) wrap.appendChild(node('div', 'cd-empty', 'لا توجد حركات مسجلة حتى الآن.'));
         movements.forEach(function (m) {
           var item = node('div', 'cd-wallet-item'), details = node('div');
-          details.appendChild(node('strong', null, m.description || m.type || 'حركة محفظة'));
+          var movementLabel = String(m.description || m.type || 'حركة محفظة');
+          var movementIcon = /رحلة|trip|ride/i.test(movementLabel) ? 'car' : /حجز|reserved|hold/i.test(movementLabel) ? 'lock' : /كاش|cash|استرداد|back/i.test(movementLabel) ? 'percent' : /مكاف|reward|gift/i.test(movementLabel) ? 'gift' : 'wallet';
+          item.appendChild(walletIcon(movementIcon));
+          details.appendChild(node('strong', null, movementLabel));
           details.appendChild(node('small', null, m.created_at || ''));
           var amount = Number(m.amount || 0);
           item.appendChild(details);
@@ -845,7 +928,7 @@
         });
         p.appendChild(wrap);
       }).catch(function (e) {
-        p.innerHTML = ''; addPageHead('محفظة الكابتن'); p.appendChild(node('div', 'cd-empty', 'تعذر تحميل المحفظة: ' + e.message));
+        p.innerHTML = ''; addPageHead('محفظة الكابتن', false); p.appendChild(node('div', 'cd-empty', 'تعذر تحميل المحفظة: ' + e.message));
       });
       return;
     }
