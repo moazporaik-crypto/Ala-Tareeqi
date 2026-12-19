@@ -51,4 +51,12 @@ export async function notify(env, userId, title, body) {
   } catch (e) {
     console.error("notify", e);
   }
+  // نسخة مخصصة لمركز إشعارات الراكب؛ عدم وجود جدول الترحيل لا يعطل الإجراء الأساسي.
+  try {
+    await env.DB.prepare("INSERT INTO rider_notifications (user_id, title, message, kind) VALUES (?, ?, ?, ?)")
+      .bind(userId, String(title || "إشعار"), String(body || ""), "trip").run();
+  } catch (e) {
+    // قد لا يكون ترحيل ميزات الراكب قد نُفذ بعد.
+    console.warn("rider notification mirror", e);
+  }
 }
