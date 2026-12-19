@@ -106,6 +106,13 @@
   #cap .cd-trip .cd-btn{min-height:46px;font-size:14px}
   #cap .cd-panel-new:empty{display:none}
   #cap .cd-panel-new:not(:empty){margin:0 13px 14px;background:#fff;border:1px solid #dce7df;border-radius:18px;overflow:hidden}
+  #cap .cd-wrap.cd-subpage>.cd-hero,#cap .cd-wrap.cd-subpage>.cd-online,#cap .cd-wrap.cd-subpage>.cd-radius,#cap .cd-wrap.cd-subpage>.cd-stats,#cap .cd-wrap.cd-subpage>.cd-section{display:none!important}
+  #cap .cd-wrap.cd-subpage{min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom,0))}
+  #cap .cd-wrap.cd-subpage .cd-panel-new{display:block;min-height:calc(100dvh - 76px - env(safe-area-inset-bottom,0));margin:0!important;border:0!important;border-radius:0!important;background:#f3f8f4;overflow:visible}
+  #cap .cd-page-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:linear-gradient(135deg,#075d27,#0da640);color:#fff;box-shadow:0 3px 12px #075b2926}
+  #cap .cd-page-head strong{font-size:20px;font-weight:900}
+  #cap .cd-page-back{border:0;border-radius:13px;background:#ffffff24;color:#fff;padding:8px 14px;font:800 14px Cairo}
+  #cap .cd-wrap.cd-subpage .cd-wallet{max-width:560px;margin:0 auto;padding:14px 13px 24px}
   #cap .cd-bottom{width:min(560px,100%);grid-template-columns:repeat(4,1fr);padding:7px 5px calc(7px + env(safe-area-inset-bottom,0));}
   #cap .cd-bottom button{font-size:12px;min-height:55px}
   #cap .cd-bottom button b{font-size:22px}
@@ -168,7 +175,7 @@
   #cap .cd-trip .t-map{height:clamp(118px,36vw,158px);margin:8px 0;border-radius:13px}
   #cap .cd-trip .cd-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
   #cap .cd-trip .cd-btn{min-height:43px;padding:8px 5px;font-size:clamp(12px,3.4vw,14px);border-radius:12px}
-  #cap .cd-bottom{width:100%;max-width:560px;grid-template-columns:repeat(5,minmax(0,1fr));left:50%;right:auto;transform:translateX(-50%);padding:5px 3px calc(5px + env(safe-area-inset-bottom,0));border-radius:17px 17px 0 0;box-sizing:border-box}
+  #cap .cd-bottom{width:100%;max-width:560px;grid-template-columns:repeat(4,minmax(0,1fr));left:50%;right:auto;transform:translateX(-50%);padding:5px 3px calc(5px + env(safe-area-inset-bottom,0));border-radius:17px 17px 0 0;box-sizing:border-box}
   #cap .cd-bottom button{min-width:0;min-height:54px;padding:4px 1px;font-size:clamp(9px,2.8vw,11px);white-space:nowrap}
   #cap .cd-bottom button b{font-size:clamp(18px,5.5vw,22px);line-height:1.2}
   #cap .cd-bottom button:active{background:#e5f5ea;border-radius:12px}
@@ -298,7 +305,6 @@
       <nav class="cd-bottom" aria-label="التنقل الرئيسي">
         <button data-panel="home"><b>⌂</b>الرئيسية</button>
         <button data-panel="history"><b>◷</b>الرحلات</button>
-        <button id="cd-online-nav" type="button"><b>◉</b>متصل الآن</button>
         <button data-panel="wallet"><b>▣</b>المحفظة</button>
         <button id="cd-account" type="button"><b>♙</b>حسابي</button>
       </nav>
@@ -309,8 +315,6 @@
     document.getElementById('cd-toggle').addEventListener('click', toggleOnline);
     document.getElementById('cd-refresh').addEventListener('click', refresh);
     document.getElementById('cd-radius-select').addEventListener('change', saveRadius);
-    var onlineNav = document.getElementById('cd-online-nav');
-    if (onlineNav) onlineNav.addEventListener('click', toggleOnline);
 
     document.getElementById('cd-account').addEventListener('click', function () {
       var b = document.getElementById('c-menu');
@@ -661,17 +665,31 @@
 
   function panel(which) {
     var p = document.getElementById('cd-panel');
-    if (!p) return;
+    var wrap = root.querySelector('.cd-wrap');
+    if (!p || !wrap) return;
 
     p.innerHTML = '';
+    wrap.classList.toggle('cd-subpage', which !== 'home');
 
     if (which === 'home') return;
 
+    function addPageHead(title) {
+      var head = node('div', 'cd-page-head');
+      head.appendChild(node('strong', null, title));
+      var back = node('button', 'cd-page-back', '→ الرئيسية');
+      back.type = 'button';
+      back.addEventListener('click', function () { panel('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      head.appendChild(back);
+      p.appendChild(head);
+    }
+
     if (which === 'history') {
+      addPageHead('سجل الرحلات');
       p.appendChild(node('div', 'cd-empty', 'جاري تحميل سجل الرحلات...'));
 
       api('/api/captain/trips/history').then(function (d) {
         p.innerHTML = '';
+        addPageHead('سجل الرحلات');
         var x = d.trips || [];
 
         if (!x.length) {
@@ -693,9 +711,11 @@
     }
 
     if (which === 'wallet') {
+      addPageHead('محفظة الكابتن');
       p.appendChild(node('div', 'cd-empty', 'جاري تحميل بيانات المحفظة...'));
       Promise.all([api('/api/captain/wallet'), api('/api/captain/withdrawals')]).then(function (result) {
         p.innerHTML = '';
+        addPageHead('محفظة الكابتن');
         var d = result[0] || {}, wdata = result[1] || {};
         var summary = d.summary || {}, movements = d.movements || [];
         var balance = Number(d.balance || 0), reserved = Number(wdata.reserved || 0);
@@ -775,7 +795,7 @@
         });
         p.appendChild(wrap);
       }).catch(function (e) {
-        p.innerHTML = ''; p.appendChild(node('div', 'cd-empty', 'تعذر تحميل المحفظة: ' + e.message));
+        p.innerHTML = ''; addPageHead('محفظة الكابتن'); p.appendChild(node('div', 'cd-empty', 'تعذر تحميل المحفظة: ' + e.message));
       });
       return;
     }
@@ -786,6 +806,7 @@
       notifications: 'الإشعارات: يتم تحديث طلبات الرحلات تلقائياً أثناء اتصالك.'
     };
 
+    addPageHead(which === 'support' ? 'الدعم' : which === 'notifications' ? 'الإشعارات' : 'حسابي');
     p.appendChild(node('div', 'cd-empty', messages[which] || ''));
   }
 
