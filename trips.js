@@ -13,6 +13,30 @@ const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v))
 const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
 const inArea = (lat, lng) => lat >= AREA.latMin && lat <= AREA.latMax && lng >= AREA.lngMin && lng <= AREA.lngMax;
 
+async function chargeRiderWallet(env, tripId, userId, amount) {
+  const prefix = "دفع رحلة #" + tripId;
+  const charges = await env.DB.prepare("SELECT id,note FROM wallet_ledger WHERE user_id=? AND type='trip_payment' AND (note=? OR note LIKE ? ) ORDER BY id DESC LIMIT 20").bind(userId,prefix,prefix + " محاولة %").all();
+  if ((charges.results || []).length) {
+    const latest = charges.results[0];
+    const refunded = await env.DB.prepare("SELECT id FROM wallet_ledger WHERE user_id=? AND type='trip_refund' AND note=?").bind(userId,"استرداد رحلة #" + tripId + " عن الحركة #" + latest.id).first();
+    if (!refunded) return true;
+  }
+  const balance = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS balance FROM wallet_ledger WHERE user_id = ?").bind(userId).first();
+  if (Number(balance?.balance || 0) < Number(amount || 0)) return false;
+  const attempt = (charges.results || []).length + 1;
+  const note = prefix + (attempt > 1 ? " محاولة " + attempt : "");
+  const result = await env.DB.prepare("INSERT INTO wallet_ledger (user_id,amount,type,note) SELECT ?, ?, 'trip_payment', ? WHERE (SELECT COALESCE(SUM(amount),0) FROM wallet_ledger WHERE user_id = ?) >= ? AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE user_id = ? AND type = 'trip_payment' AND note = ?)").bind(userId, -round2(amount), note, userId, round2(amount), userId, note).run();
+  return !!result.meta?.changes;
+}
+
+async function refundRiderWallet(env, tripId, userId, amount) {
+  const charges = await env.DB.prepare("SELECT id,amount FROM wallet_ledger WHERE user_id=? AND type='trip_payment' AND (note=? OR note LIKE ?)").bind(userId,"دفع رحلة #"+tripId,"دفع رحلة #"+tripId+" محاولة %").all();
+  for (const charge of (charges.results || [])) {
+    const note = "استرداد رحلة #" + tripId + " عن الحركة #" + charge.id;
+    await env.DB.prepare("INSERT INTO wallet_ledger (user_id,amount,type,note) SELECT ?, ?, 'trip_refund', ? WHERE NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE user_id=? AND type='trip_refund' AND note=?)").bind(userId,Math.abs(Number(charge.amount)),note,userId,note).run();
+  }
+}
+
 function haversineKm(a, b, c, d) {
   const rad = (x) => (x * Math.PI) / 180;
   const h = Math.sin(rad(c - a) / 2) ** 2 +
@@ -172,7 +196,7 @@ async function dispatchPending(env) {
 async function tripFor(env, id, uid) {
   const t = await env.DB.prepare(
     "SELECT id, rider_id, captain_id, status, pickup_text, pickup_lat, pickup_lng, dest_text, dest_lat, dest_lng, " +
-    "car_type, price_egp, distance_km, duration_minutes, rating, commission_pct, commission_egp, dispatch_captain_id, dispatch_expires_at, rider_approved, captain_arrived_at, created_at, updated_at FROM trips WHERE id = ?"
+    "car_type, price_egp, distance_km, duration_minutes, rating, commission_pct, commission_egp, payment_method, dispatch_captain_id, dispatch_expires_at, rider_approved, captain_arrived_at, created_at, updated_at FROM trips WHERE id = ?"
   ).bind(id).first();
 
   if (!t || (t.rider_id !== uid && t.captain_id !== uid)) return null;
@@ -188,6 +212,7 @@ async function tripFor(env, id, uid) {
     dest_lng: t.dest_lng,
     car_type: t.car_type,
     price_egp: t.price_egp,
+    payment_method: t.payment_method || "cash",
     dispatching: t.status === "requested" && !!t.dispatch_captain_id,
     rider_approved: !!t.rider_approved,
     captain_arrived: !!t.captain_arrived_at,
@@ -204,7 +229,6 @@ async function tripFor(env, id, uid) {
     out.gross_price_egp = gross;
     out.commission_egp = commission;
     out.net_price_egp = Math.max(0, Math.round((gross - commission) * 100) / 100);
-    out.payment_method = "cash";
   }
 
   if (t.rider_id === uid && t.status === "requested" && t.dispatch_captain_id) {
@@ -249,6 +273,7 @@ export async function handleTrips(request, env, url, h) {
     pathname === "/api/nearby-captains" ||
     pathname === "/api/captain/location" ||
     pathname === "/api/captain/wallet" ||
+    pathname === "/api/rider/wallet" || pathname === "/api/rider/wallet/topups" ||
     pathname === "/api/captain/notifications" || pathname === "/api/captain/support" || pathname === "/api/captain/documents" || pathname === "/api/captain/insights" || pathname === "/api/captain/sos" || pathname === "/api/captain/hotspots" || pathname === "/api/captain/document-expiry" ||
     pathname.startsWith("/api/captain/withdrawals") ||
     pathname.startsWith("/api/push/") ||
@@ -265,6 +290,34 @@ export async function handleTrips(request, env, url, h) {
     return handleManage(request, env, url, h, uid);
   }
 
+
+  // ===== محفظة الراكب: الرصيد وسجل العمليات وطلبات الشحن =====
+  if (pathname === "/api/rider/wallet") {
+    const rider = await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(uid).first();
+    if (!rider) return fail(404, "الحساب غير موجود.");
+    if (method === "GET") {
+      const balance = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS balance FROM wallet_ledger WHERE user_id = ?").bind(uid).first();
+      const totals = await env.DB.prepare("SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END),0) AS credits, COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END),0) AS debits FROM wallet_ledger WHERE user_id = ?").bind(uid).first();
+      const rows = await env.DB.prepare("SELECT id, amount, type, note, created_at FROM wallet_ledger WHERE user_id = ? ORDER BY id DESC LIMIT 100").bind(uid).all();
+      const pending = await env.DB.prepare("SELECT id, amount, channel, reference, status, created_at FROM rider_wallet_topups WHERE user_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 10").bind(uid).all();
+      return json({ balance: round2(balance?.balance || 0), credits: round2(totals?.credits || 0), debits: round2(totals?.debits || 0), movements: rows.results || [], pending_topups: pending.results || [] });
+    }
+    return fail(405, "طريقة الطلب غير مدعومة.");
+  }
+  if (method === "POST" && pathname === "/api/rider/wallet/topups") {
+    const b = await readJson(request);
+    const amount = round2(Number(b?.amount));
+    const channel = String(b?.channel || "cash");
+    const reference = String(b?.reference || "").trim().slice(0, 80);
+    if (!Number.isFinite(amount) || amount < 20 || amount > 10000) return fail(400, "مبلغ الشحن لازم يكون من 20 إلى 10000 جنيه.");
+    if (!["cash", "transfer", "wallet"].includes(channel)) return fail(400, "وسيلة الشحن غير معروفة.");
+    if (channel !== "cash" && reference.length < 4) return fail(400, "اكتب الرقم المرجعي أو تفاصيل التحويل.");
+    const id = crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO rider_wallet_topups (id,user_id,amount,channel,reference,status) VALUES (?,?,?,?,?,'pending')").bind(id, uid, amount, channel, reference || null).run();
+    const admins = await env.DB.prepare("SELECT id FROM users WHERE is_admin = 1").all();
+    for (const a of (admins.results || [])) await notify(env, a.id, "طلب شحن محفظة راكب", "طلب شحن " + amount + " جنيه. رقم الطلب: " + id);
+    return json({ ok: true, id, status: "pending", message: "تم تسجيل طلب الشحن، وسيظهر الرصيد بعد مراجعة الإدارة واستلام المبلغ." }, 201);
+  }
 
   // ===== بيانات الكابتن المساندة: الإشعارات والدعم والمستندات =====
   if (method === "GET" && pathname === "/api/captain/notifications") {
@@ -529,7 +582,7 @@ export async function handleTrips(request, env, url, h) {
 
   if (method === "GET" && pathname === "/api/trips/history") {
     const rows = await env.DB.prepare(
-      "SELECT t.id, t.status, t.pickup_text, t.dest_text, t.car_type, t.price_egp, t.distance_km, t.created_at, t.updated_at, " +
+      "SELECT t.id, t.status, t.pickup_text, t.pickup_lat, t.pickup_lng, t.dest_text, t.dest_lat, t.dest_lng, t.car_type, t.price_egp, t.distance_km, t.created_at, t.updated_at, " +
       "CASE WHEN t.status = 'completed' THEN u.full_name END AS captain_name " +
       "FROM trips t LEFT JOIN users u ON u.id = t.captain_id " +
       "WHERE t.rider_id = ? AND t.status IN ('completed','cancelled') " +
@@ -545,6 +598,8 @@ export async function handleTrips(request, env, url, h) {
 
     const pickup = String(b.pickup_text || "").trim();
     const dest = String(b.dest_text || "").trim();
+    const paymentMethod = String(b.payment_method || "cash");
+    if (!["cash", "wallet"].includes(paymentMethod)) return fail(400, "وسيلة الدفع غير مدعومة.");
 
     if (pickup.length < 2 || pickup.length > 120 ||
       dest.length < 2 || dest.length > 120) {
@@ -564,10 +619,10 @@ export async function handleTrips(request, env, url, h) {
     // قيمة مبدئية مؤقتة؛ يتم استبدال الفئة والسعر فور اختيار أقرب كابتن فعلي.
     const initialPrice = q.prices.economy;
     const r = await env.DB.prepare(
-      "INSERT INTO trips (id, rider_id, pickup_text, pickup_lat, pickup_lng, dest_text, dest_lat, dest_lng, car_type, price_egp, distance_km, duration_minutes) " +
-      "SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'economy', ?, ?, ? " +
+      "INSERT INTO trips (id, rider_id, pickup_text, pickup_lat, pickup_lng, dest_text, dest_lat, dest_lng, car_type, price_egp, distance_km, duration_minutes, payment_method) " +
+      "SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'economy', ?, ?, ?, ? " +
       "WHERE NOT EXISTS (SELECT 1 FROM trips WHERE rider_id = ? AND status IN " + ACTIVE_RIDER + ")"
-    ).bind(id, uid, pickup, pl, pg, dest, dl, dg, initialPrice, km, q.minutes, uid).run();
+    ).bind(id, uid, pickup, pl, pg, dest, dl, dg, initialPrice, km, q.minutes, paymentMethod, uid).run();
 
     if (!r.meta.changes) return fail(409, "عندك رحلة شغالة بالفعل.");
     return json({ trip: await tripFor(env, id, uid) }, 201);
@@ -592,12 +647,20 @@ export async function handleTrips(request, env, url, h) {
     const options = await listTripCandidates(env, m[1]);
     const chosen = options.find(c => c.id === captainId);
     if (!chosen) return fail(409, "الكابتن لم يعد متاحًا. حدّث القائمة واختار كابتن آخر.");
+    const tripPay = await env.DB.prepare("SELECT payment_method FROM trips WHERE id=?").bind(m[1]).first();
+    if (tripPay?.payment_method === "wallet") {
+      const charged = await chargeRiderWallet(env, m[1], uid, chosen.price_egp);
+      if (!charged) return fail(409, "رصيد محفظتك غير كافٍ لسعر الرحلة. اشحن المحفظة أو اختر الدفع النقدي.");
+    }
     const updated = await env.DB.prepare(
       "UPDATE trips SET dispatch_captain_id = ?, dispatch_expires_at = datetime('now', '+30 minutes'), " +
       "rider_approved = 1, car_type = ?, price_egp = ?, updated_at = datetime('now') " +
       "WHERE id = ? AND rider_id = ? AND status = 'requested' AND captain_id IS NULL"
     ).bind(chosen.id, chosen.car_class, chosen.price_egp, m[1], uid).run();
-    if (!updated.meta || !updated.meta.changes) return fail(409, "تعذر تثبيت اختيارك. حدّث الصفحة وجرب تاني.");
+    if (!updated.meta || !updated.meta.changes) {
+      if (tripPay?.payment_method === "wallet") await refundRiderWallet(env,m[1],uid,chosen.price_egp);
+      return fail(409, "تعذر تثبيت اختيارك. حدّث الصفحة وجرب تاني.");
+    }
     await notify(env, chosen.id, "طلب رحلة جديد", "راكب اختارك لرحلة. افتح لوحة الكابتن لمراجعة الطلب وقبوله.");
     return json({ trip: await tripFor(env, m[1], uid) });
   }
@@ -612,10 +675,18 @@ export async function handleTrips(request, env, url, h) {
     if (!trip || trip.rider_id !== uid) return fail(404, "الطلب غير موجود.");
     if (trip.status !== "requested" || !trip.dispatch_captain_id) return fail(409, "مفيش كابتن معروض للموافقة حاليًا.");
     if (decision === "approve") {
+      const pay = await env.DB.prepare("SELECT payment_method,price_egp FROM trips WHERE id=?").bind(m[1]).first();
+      if (pay?.payment_method === "wallet") {
+        const charged = await chargeRiderWallet(env, m[1], uid, pay.price_egp);
+        if (!charged) return fail(409, "رصيد محفظتك غير كافٍ لسعر الرحلة. اشحن المحفظة أو ألغِ الطلب واختر الدفع النقدي.");
+      }
       const r = await env.DB.prepare(
         "UPDATE trips SET rider_approved = 1, updated_at = datetime('now') WHERE id = ? AND rider_id = ? AND status = 'requested' AND dispatch_captain_id = ? AND dispatch_expires_at > datetime('now')"
       ).bind(m[1], uid, trip.dispatch_captain_id).run();
-      if (!r.meta.changes) return fail(409, "انتهت مهلة عرض الكابتن، بندور على غيره.");
+      if (!r.meta.changes) {
+        if (pay?.payment_method === "wallet") await refundRiderWallet(env,m[1],uid,pay.price_egp);
+        return fail(409, "انتهت مهلة عرض الكابتن، بندور على غيره.");
+      }
       await notify(env, trip.dispatch_captain_id, "الراكب وافق على طلبك", "الراكب وافق على عرض الرحلة. افتح لوحة الكابتن لقبولها.");
       return json({ trip: await tripFor(env, m[1], uid) });
     }
@@ -681,7 +752,7 @@ export async function handleTrips(request, env, url, h) {
     const id = m[1];
 
     const before = await env.DB.prepare(
-      "SELECT captain_id FROM trips WHERE id = ? AND rider_id = ? " +
+      "SELECT captain_id, payment_method, price_egp, commission_egp FROM trips WHERE id = ? AND rider_id = ? " +
       "AND status IN ('requested','accepted')"
     ).bind(id, uid).first();
 
@@ -696,6 +767,11 @@ export async function handleTrips(request, env, url, h) {
 
     if (!r.meta.changes) {
       return fail(409, "تعذر إلغاء الرحلة، حدّث الصفحة وحاول مرة أخرى.");
+    }
+
+    if (before.payment_method === "wallet") await refundRiderWallet(env, id, uid, before.price_egp);
+    if (before.captain_id && Number(before.commission_egp || 0) > 0) {
+      await env.DB.prepare("INSERT INTO wallet_ledger (user_id,amount,type,note,trip_id) SELECT ?, ?, 'commission_refund','استرداد عمولة بسبب إلغاء الراكب',? WHERE EXISTS (SELECT 1 FROM wallet_ledger WHERE user_id=? AND trip_id=? AND type='commission') AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE user_id=? AND trip_id=? AND type='commission_refund')").bind(before.captain_id,Number(before.commission_egp),id,before.captain_id,id,before.captain_id,id).run();
     }
 
     if (before.captain_id) {
@@ -762,7 +838,7 @@ export async function handleTrips(request, env, url, h) {
 
     if (method === "GET" && pathname === "/api/captain/trips/history") {
       const rows = await env.DB.prepare(
-        "SELECT t.id, t.status, t.pickup_text, t.dest_text, t.car_type, t.price_egp, t.distance_km, t.created_at, t.updated_at, " +
+        "SELECT t.id, t.status, t.pickup_text, t.pickup_lat, t.pickup_lng, t.dest_text, t.dest_lat, t.dest_lng, t.car_type, t.price_egp, t.distance_km, t.created_at, t.updated_at, " +
         "substr(u.full_name, 1, instr(u.full_name || ' ', ' ') - 1) AS rider_first " +
         "FROM trips t JOIN users u ON u.id = t.rider_id " +
         "WHERE t.captain_id = ? AND t.status = 'completed' " +
@@ -858,6 +934,8 @@ export async function handleTrips(request, env, url, h) {
       let r;
 
       if (m[2] === "decline") {
+        const declinedTrip = await env.DB.prepare("SELECT rider_id,payment_method FROM trips WHERE id=? AND status='requested'").bind(id).first();
+        if (declinedTrip?.payment_method === "wallet") await refundRiderWallet(env,id,declinedTrip.rider_id,0);
         await env.DB.prepare(
           "INSERT OR IGNORE INTO trip_declines (trip_id, captain_id) VALUES (?, ?)"
         ).bind(id, uid).run();
@@ -933,13 +1011,19 @@ export async function handleTrips(request, env, url, h) {
             "SELECT rider_id, price_egp, commission_egp FROM trips WHERE id = ? AND captain_id = ?"
           ).bind(id, uid).first();
           if (receipt) {
-            await notify(env, receipt.rider_id, "وصلت إلى وجهتك", "انتهت الرحلة بنجاح. إجمالي الأجرة: " + Number(receipt.price_egp || 0).toFixed(2) + " جنيه.");
+            const payInfo = await env.DB.prepare("SELECT payment_method FROM trips WHERE id=? AND captain_id=?").bind(id,uid).first();
+            if (payInfo?.payment_method === "wallet") {
+              await env.DB.prepare("INSERT INTO wallet_ledger (user_id,amount,type,note,trip_id) SELECT captain_id,price_egp,'rider_wallet_trip_credit','تحصيل أجرة رحلة مدفوعة من محفظة الراكب',id FROM trips WHERE id=? AND captain_id=? AND status='completed' AND payment_method='wallet' AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE trip_id=? AND user_id=? AND type='rider_wallet_trip_credit')").bind(id,uid,id,uid).run();
+            }
+            await notify(env, receipt.rider_id, "وصلت إلى وجهتك", "انتهت الرحلة بنجاح. إجمالي الأجرة: " + Number(receipt.price_egp || 0).toFixed(2) + " جنيه." + (payInfo?.payment_method === "wallet" ? " تم الدفع من محفظتك." : ""));
           }
         }
 
       // ===== التراجع ورد العمولة =====
 
       } else {
+        const releasedTrip = await env.DB.prepare("SELECT rider_id,payment_method,price_egp FROM trips WHERE id=? AND captain_id=? AND status='accepted'").bind(id,uid).first();
+        if (releasedTrip?.payment_method === "wallet") await refundRiderWallet(env,id,releasedTrip.rider_id,releasedTrip.price_egp);
         const res = await env.DB.batch([
           env.DB.prepare(
             "UPDATE trips SET captain_id = NULL, status = 'requested', dispatch_captain_id = NULL, dispatch_expires_at = NULL, " +

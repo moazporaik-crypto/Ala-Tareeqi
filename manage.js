@@ -152,6 +152,32 @@ export async function handleManage(request, env, url, h, uid) {
     return json({ ok: true, status: "approved" });
   }
 
+  // ===== مراجعة طلبات شحن محافظ الركاب =====
+  if (method === "GET" && pathname === "/api/manage/rider-topups") {
+    const rows = await env.DB.prepare("SELECT t.id,t.user_id,t.amount,t.channel,t.reference,t.status,t.created_at,u.full_name,u.phone FROM rider_wallet_topups t JOIN users u ON u.id=t.user_id ORDER BY CASE t.status WHEN 'pending' THEN 0 ELSE 1 END,t.created_at DESC LIMIT 100").all();
+    return json({ topups: rows.results || [] });
+  }
+  if (method === "POST" && (m = pathname.match(/^\/api\/manage\/rider-topups\/([0-9a-f-]{36})\/(approve|reject)$/))) {
+    const id=m[1], action=m[2], b=await readJson(request);
+    const req=await env.DB.prepare("SELECT id,user_id,amount,status FROM rider_wallet_topups WHERE id=?").bind(id).first();
+    if(!req) return fail(404,"طلب الشحن غير موجود.");
+    if(req.status!=="pending") return fail(409,"تمت مراجعة الطلب من قبل.");
+    if(action==="reject") {
+      const reason=String(b?.reason||"تم رفض طلب الشحن بعد المراجعة.").trim().slice(0,200);
+      const r=await env.DB.prepare("UPDATE rider_wallet_topups SET status='rejected',reviewed_by=?,reviewed_at=datetime('now'),review_note=? WHERE id=? AND status='pending'").bind(uid,reason,id).run();
+      if(!r.meta?.changes) return fail(409,"تمت مراجعة الطلب من قبل.");
+      await notify(env,req.user_id,"تم رفض طلب شحن المحفظة",reason);
+      return json({ok:true,status:"rejected"});
+    }
+    const batch=await env.DB.batch([
+      env.DB.prepare("UPDATE rider_wallet_topups SET status='approved',reviewed_by=?,reviewed_at=datetime('now') WHERE id=? AND status='pending'").bind(uid,id),
+      env.DB.prepare("INSERT INTO wallet_ledger (user_id,amount,type,note,created_by) SELECT user_id,amount,'rider_topup','شحن محفظة راكب #'||id,? FROM rider_wallet_topups WHERE id=? AND status='approved' AND reviewed_by=? AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE type='rider_topup' AND note='شحن محفظة راكب #'||?)").bind(uid,id,uid,id)
+    ]);
+    if(!batch?.[0]?.meta?.changes || !batch?.[1]?.meta?.changes) return fail(409,"تعذر اعتماد الشحن أو تم تسجيله بالفعل.");
+    await notify(env,req.user_id,"تم شحن محفظتك بنجاح","تم إضافة "+req.amount+" جنيه إلى محفظتك.");
+    return json({ok:true,status:"approved"});
+  }
+
   // ===== قبول / رفض / تغيير الفئة =====
   if (method === "POST" && (m = pathname.match(new RegExp("^/api/manage/captain/(" + UUID + ")/(approve|reject|class)$")))) {
     const b = await readJson(request);
