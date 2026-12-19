@@ -6,7 +6,7 @@
   var root = document.getElementById('cap');
   if (!root) return;
 
-  var active = false, busy = false, online = false, poll = null, me = null, lastData = null, gpsWatch = null, gpsTimer = null, lastGpsSent = 0;
+  var active = false, busy = false, online = false, poll = null, me = null, lastData = null, gpsWatch = null, gpsTimer = null, lastGpsSent = 0, gpsSending = false;
 
   var style = document.createElement('style');
   style.textContent = `
@@ -173,16 +173,23 @@
   function startLocationSharing() {
     if (!navigator.geolocation || gpsTimer !== null) return;
     function sendPosition() {
-      if (!online) return;
+      if (!online || gpsSending) return;
+      gpsSending = true;
       navigator.geolocation.getCurrentPosition(function(pos){
-        api('/api/captain/location','POST',{lat:pos.coords.latitude,lng:pos.coords.longitude}).catch(function(e){notice(e.message);});
-      },function(){notice('فعّل إذن الموقع ليظهر مكان سيارتك للركاب.');},{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+        api('/api/captain/location','POST',{lat:pos.coords.latitude,lng:pos.coords.longitude})
+          .catch(function(e){notice(e.message);})
+          .then(function(){gpsSending = false;});
+      },function(){
+        gpsSending = false;
+        notice('فعّل إذن الموقع ليظهر مكان سيارتك للركاب.');
+      },{enableHighAccuracy:true,maximumAge:0,timeout:12000});
     }
     sendPosition();
-    gpsTimer = setInterval(sendPosition, 20000);
+    gpsTimer = setInterval(sendPosition, 5000);
   }
   function stopLocationSharing() {
     if(gpsTimer!==null){clearInterval(gpsTimer);gpsTimer=null;}
+    gpsSending = false;
   }
 
   function toggleOnline() {
