@@ -220,6 +220,25 @@ async function captainDoc(request, env, type) {
   return json({ ok: true, doc_type: type, size: bytes.length });
 }
 
+async function captainPhoto(request, env) {
+  const uid = await authUserId(request, env);
+  if (!uid) return fail(401, "سجّل دخول الأول.");
+  const doc = await env.DB.prepare(
+    "SELECT mime, data FROM captain_documents WHERE user_id = ? AND doc_type = 'photo' LIMIT 1"
+  ).bind(uid).first();
+  if (!doc || !doc.data || !doc.mime) return fail(404, "الصورة الشخصية غير مرفوعة.");
+  const allowed = ["image/jpeg", "image/png", "image/webp"];
+  if (!allowed.includes(doc.mime)) return fail(415, "صيغة الصورة غير مدعومة.");
+  const bytes = Uint8Array.from(atob(doc.data), (c) => c.charCodeAt(0));
+  return new Response(bytes, {
+    headers: {
+      "content-type": doc.mime,
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
 async function captainStatus(request, env) {
   const uid = await authUserId(request, env);
   if (!uid) return fail(401, "سجّل دخول الأول.");
@@ -326,6 +345,7 @@ export default {
       if (route === "POST /api/login") return await login(request, env);
       if (route === "GET /api/me") return await me(request, env);
       if (route === "POST /api/captain/profile") return await captainProfile(request, env);
+      if (route === "GET /api/captain/photo") return await captainPhoto(request, env);
       if (route === "GET /api/captain/status") return await captainStatus(request, env);
       if (route === "POST /api/captain/submit") return await captainSubmit(request, env);
       const dm = pathname.match(/^\/api\/captain\/doc\/([a-z_]+)$/);
