@@ -99,6 +99,8 @@ export async function handleTrips(request, env, url, h) {
 
   if (!(pathname === "/api/trips" ||
     pathname === "/api/quote" ||
+    pathname === "/api/nearby-captains" ||
+    pathname === "/api/captain/location" ||
     pathname === "/api/captain/wallet" ||
     pathname.startsWith("/api/captain/withdrawals") ||
     pathname.startsWith("/api/push/") ||
@@ -219,6 +221,33 @@ export async function handleTrips(request, env, url, h) {
       "(SELECT endpoint FROM push_subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT 5)"
     ).bind(uid, uid).run();
 
+    return json({ ok: true });
+  }
+
+  // ===== مواقع الكباتن المتصلين للراكب =====
+  if (method === "GET" && pathname === "/api/nearby-captains") {
+    const lat = num(url.searchParams.get("lat"));
+    const lng = num(url.searchParams.get("lng"));
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !inArea(lat, lng)) return fail(400, "حدد موقع الانطلاق داخل منطقة الخدمة.");
+    const rows = await env.DB.prepare(
+      "SELECT cp.user_id AS id, cp.car_class, cp.car_model, cp.captain_lat AS lat, cp.captain_lng AS lng " +
+      "FROM captain_profiles cp WHERE cp.status = 'approved' AND cp.is_online = 1 " +
+      "AND cp.captain_lat IS NOT NULL AND cp.captain_lng IS NOT NULL " +
+      "AND cp.location_updated_at >= datetime('now', '-2 minutes') " +
+      "AND cp.car_class IN ('economy','vip') LIMIT 100"
+    ).all();
+    const list = (rows.results || []).map(x => ({ ...x, distance_km: Math.round(haversineKm(lat,lng,Number(x.lat),Number(x.lng))*10)/10 }));
+    return json({ captains: list });
+  }
+
+  if (method === "POST" && pathname === "/api/captain/location") {
+    const b = await readJson(request);
+    const lat = num(b && b.lat), lng = num(b && b.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !inArea(lat,lng)) return fail(400, "الموقع خارج نطاق الإسكندرية والعجمي.");
+    const cp = await env.DB.prepare("SELECT status,is_online FROM captain_profiles WHERE user_id = ?").bind(uid).first();
+    if (!cp || cp.status !== "approved") return fail(403, "حساب الكابتن غير معتمد.");
+    if (!cp.is_online) return fail(409, "حوّل حالتك إلى متصل أولاً.");
+    await env.DB.prepare("UPDATE captain_profiles SET captain_lat = ?, captain_lng = ?, location_updated_at = datetime('now') WHERE user_id = ?").bind(lat,lng,uid).run();
     return json({ ok: true });
   }
 
