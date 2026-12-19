@@ -249,7 +249,7 @@ export async function handleTrips(request, env, url, h) {
     pathname === "/api/nearby-captains" ||
     pathname === "/api/captain/location" ||
     pathname === "/api/captain/wallet" ||
-    pathname === "/api/captain/notifications" || pathname === "/api/captain/support" || pathname === "/api/captain/documents" ||
+    pathname === "/api/captain/notifications" || pathname === "/api/captain/support" || pathname === "/api/captain/documents" || pathname === "/api/captain/insights" ||
     pathname.startsWith("/api/captain/withdrawals") ||
     pathname.startsWith("/api/push/") ||
     pathname.startsWith("/api/manage/") ||
@@ -292,6 +292,22 @@ export async function handleTrips(request, env, url, h) {
       email: cfg.support_email || "",
       message: cfg.support_message || "فريق دعم على طريقي جاهز لمساعدتك."
     });
+  }
+
+  // ===== بيانات مركز أداء الكابتن والتقارير والمناطق النشطة =====
+  if (method === "GET" && pathname === "/api/captain/insights") {
+    const profile = await env.DB.prepare(
+      "SELECT criminal_record_deadline, car_model, car_plate, car_class FROM captain_profiles WHERE user_id = ?"
+    ).bind(uid).first();
+    const docs = await env.DB.prepare(
+      "SELECT doc_type, created_at FROM captain_documents WHERE user_id = ? ORDER BY created_at DESC"
+    ).bind(uid).all();
+    const trips = await env.DB.prepare(
+      "SELECT id, status, pickup_text, pickup_lat, pickup_lng, dest_text, price_egp, commission_egp, rating, distance_km, created_at, updated_at " +
+      "FROM trips WHERE captain_id = ? AND datetime(COALESCE(updated_at, created_at)) >= datetime('now','-90 days') " +
+      "ORDER BY updated_at DESC LIMIT 500"
+    ).bind(uid).all();
+    return json({ profile: profile || {}, documents: docs.results || [], trips: trips.results || [] });
   }
 
   // ===== محفظة الكابتن =====
