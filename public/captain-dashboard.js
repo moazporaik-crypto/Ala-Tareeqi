@@ -71,47 +71,72 @@
   #cap .cd-bottom{max-width:520px;left:50%;right:auto}
   @media(max-width:380px){#cap .cd-driver h2{font-size:18px}#cap .cd-avatar{width:76px;height:76px}#cap .cd-online{padding:12px}#cap .cd-toggle{min-width:120px;font-size:14px}}
 
-  /* إعادة بناء لوحة الكابتن: تخطيط مختصر بدل تكديس أقسام النسخة القديمة */
-  #cap .cd-wrap{max-width:560px;padding:0 0 104px;background:#f1f7f3}
-  #cap .cd-hero-new{padding:15px 18px 22px;border-radius:0 0 28px 28px;box-shadow:0 8px 22px #075b2924}
-  #cap .cd-hero-new .cd-head{margin-bottom:8px}
-  #cap .cd-hero-new .cd-driver{margin-top:14px;min-height:84px;gap:13px}
-  #cap .cd-hero-new .cd-avatar{width:78px;height:78px;min-width:78px;overflow:hidden;border-radius:50%;display:grid;place-items:center}
-  #cap .cd-avatar img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important}
-  #cap .cd-driver-info{min-width:0;flex:1}
-  #cap .cd-driver-info h2{margin:0 0 2px;font-size:20px;line-height:1.4}
-  #cap .cd-driver-info p{margin:0;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
-  #cap .cd-online-new{margin:12px 13px 11px;min-height:76px;padding:12px 15px;border-radius:20px;display:flex;align-items:center}
-  #cap .cd-online-new>div{display:flex;flex-direction:column;gap:3px}
-  #cap .cd-online-new strong{font-size:18px}
-  #cap .cd-online-new small{font-size:12px;color:#65746a}
-  #cap .cd-radius-new{margin:0 13px 12px;padding:12px 14px;border-radius:18px}
-  #cap .cd-radius-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
-  #cap .cd-radius-title label{margin:0;font-size:14px}
-  #cap .cd-radius-new select{min-height:44px;padding:9px 12px;font-size:14px}
-  #cap .cd-radius-new small{font-size:11px;line-height:1.5}
-  #cap .cd-stats-new{gap:9px;padding:0 13px 12px}
-  #cap .cd-stats-new .cd-stat{min-height:82px;padding:11px 8px;border-radius:18px;display:flex;flex-direction:column;justify-content:center}
-  #cap .cd-stats-new .cd-stat span{font-size:12px}
-  #cap .cd-stats-new .cd-stat b{font-size:22px;margin-top:2px}
-  #cap .cd-requests-new{margin:0 13px 14px;border-radius:20px}
-  #cap .cd-requests-new .cd-section-head{min-height:52px;padding:11px 14px;font-size:17px}
-  #cap #cd-refresh{border:0;background:#ffffff24;color:#fff;border-radius:20px;padding:5px 9px;font:700 12px Cairo,Tahoma,sans-serif}
-  #cap .cd-trip{padding:14px;background:#fff}
-  #cap .cd-trip .cd-route{font-size:14px;line-height:1.75}
-  #cap .cd-trip .cd-price{font-size:23px;color:#087b35}
-  #cap .cd-trip .t-map{height:145px;margin:10px 0}
-  #cap .cd-trip .cd-actions{display:grid;grid-template-columns:1.3fr .8fr}
-  #cap .cd-trip .cd-btn{min-height:46px;font-size:14px}
+  /* التصميم النهائي المعتمد - Mobile first */
+  #cap{background:#f1f6f2;color:#14231a;overscroll-behavior:contain}
+  #cap .a-card{max-width:560px;padding:0 0 calc(104px + env(safe-area-inset-bottom,0px));background:#f1f6f2}
+  #cap .cd-wrap{width:100%;max-width:560px;margin:0 auto;padding:0 0 14px;font-family:Cairo,Tahoma,sans-serif;box-sizing:border-box}
+  #cap .cd-wrap *{box-sizing:border-box}
+  #cap .cd-hero{padding:14px 14px 18px;border-radius:0 0 28px 28px;background:linear-gradient(145deg,#07552a,#078737 65%,#0b9b43);box-shadow:0 5px 18px #07552a20;color:#fff}
+  #cap .cd-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px}
+  #cap .cd-icon{width:42px;height:42px;border:0;border-radius:50%;background:#ffffff20;color:#fff;font:800 22px Cairo}
+  #cap .cd-brand{font-size:clamp(20px,6vw,25px);font-weight:900;line-height:1.2;text-align:center;white-space:nowrap}
+  #cap .cd-brand small{display:block;font-size:11px;font-weight:700}
+  #cap .cd-driver{display:grid;grid-template-columns:minmax(0,1fr) 84px;align-items:center;gap:12px;margin-top:16px;min-height:88px}
+  #cap .cd-driver-info{grid-column:1;grid-row:1;min-width:0;text-align:right}
+  #cap .cd-driver-info h2{font-size:clamp(17px,5vw,21px);line-height:1.35;margin:0 0 3px;overflow-wrap:anywhere}
+  #cap .cd-driver-info p{font-size:12px;line-height:1.6;margin:0;opacity:.95;overflow-wrap:anywhere}
+  #cap .cd-rating{display:inline-block;margin-top:5px;padding:3px 9px;border-radius:20px;background:#fff;color:#075d29;font-size:12px;font-weight:900}
+  #cap .cd-avatar{grid-column:2;grid-row:1;width:82px;height:82px;min-width:82px;border:3px solid #fff;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#e8f5eb;color:#087b35;font-size:28px;font-weight:900}
+  #cap .cd-avatar img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;object-position:center;border-radius:50%}
+  #cap .cd-car-badge{display:flex;align-items:center;justify-content:flex-start;gap:9px;margin-top:10px;padding:9px 11px;background:#ffffffed;color:#17251b;border-radius:14px;font-size:12px;font-weight:800}
+  #cap .cd-car-badge .car-emoji{font-size:23px}
+  #cap .cd-online{margin:12px 12px 10px;padding:12px 14px;min-height:76px;border:1px solid #d8e9dd;border-radius:20px;background:#fff;box-shadow:0 4px 14px #183d2510;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  #cap .cd-online strong{display:block;font-size:18px;line-height:1.4}
+  #cap .cd-online small{display:block;color:#59695e;font-size:11px;line-height:1.5}
+  #cap .cd-toggle{flex:none;min-width:116px;min-height:46px;padding:8px 13px;border:0;border-radius:28px;background:#078637;color:#fff;font:900 14px Cairo;box-shadow:0 3px 9px #07863725}
+  #cap .cd-toggle.off{background:#8b9690;box-shadow:none}
+  #cap .cd-radius{margin:0 12px 10px;padding:10px 12px;border:1px solid #dce9df;border-radius:17px;background:#fff;box-shadow:0 3px 10px #183d250b}
+  #cap .cd-radius-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+  #cap .cd-radius-title label{margin:0;font-size:13px;font-weight:900}
+  #cap .cd-radius select{width:48%;min-height:42px;padding:7px 10px;border:0;border-radius:13px;background:#e6f6eb;color:#075d29;font:900 14px Cairo}
+  #cap .cd-radius small{display:none}
+  #cap .cd-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:0 12px 11px}
+  #cap .cd-stat{min-width:0;min-height:86px;padding:10px 5px;border:1px solid #e0e9e2;border-radius:17px;background:#fff;text-align:center;box-shadow:0 3px 10px #183d250a;display:flex;flex-direction:column;justify-content:center}
+  #cap .cd-stat span{font-size:clamp(10px,2.7vw,12px);line-height:1.45;color:#56645a;overflow-wrap:anywhere}
+  #cap .cd-stat b{font-size:clamp(15px,4.4vw,21px);line-height:1.4;margin-top:4px;color:#087b35;direction:ltr;overflow-wrap:anywhere}
+  #cap .cd-stat:nth-child(2) b{color:#17251b}
+  #cap .cd-section{margin:0 12px 14px;border:1px solid #dce9df;border-radius:20px;background:#fff;overflow:hidden;box-shadow:0 4px 14px #183d2510}
+  #cap .cd-section-head{min-height:50px;padding:10px 13px;background:#fff;color:#14231a;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e7eee8}
+  #cap #cd-refresh{border:0;border-radius:22px;background:#e5f6ea;color:#087b35;padding:7px 11px;font:800 12px Cairo}
+  #cap .cd-trip{padding:12px;border-bottom:1px solid #e6eee8;background:#fff}
+  #cap .cd-trip:last-child{border-bottom:0}
+  #cap .cd-trip .cd-meta{margin:5px 0;color:#53645a;font-size:11px;line-height:1.6}
+  #cap .cd-trip .cd-route{font-size:13px;line-height:1.7;font-weight:800;overflow-wrap:anywhere}
+  #cap .cd-trip .t-map{height:142px;max-height:142px;margin:10px 0;border:1px solid #dce9df;border-radius:14px;overflow:hidden;background:#eaf3ed}
+  #cap .cd-trip .cd-price{font-size:20px;line-height:1.45;color:#087b35;font-weight:900}
+  #cap .cd-trip .cd-actions{display:grid;grid-template-columns:1.25fr .85fr;gap:8px;margin-top:11px}
+  #cap .cd-trip .cd-btn{min-width:0;min-height:45px;padding:8px 7px;border:0;border-radius:24px;background:#078637;color:#fff;font:900 14px Cairo;box-shadow:0 3px 9px #07863720}
+  #cap .cd-trip .cd-btn.red{background:#fff;color:#d32626;border:1.5px solid #df3333;box-shadow:none}
+  #cap .cd-empty{margin:10px;padding:18px 12px;border:1px dashed #bcd9c5;border-radius:15px;background:#f2faf4;color:#4c6353;text-align:center;font-size:13px;line-height:1.8;font-weight:700}
+  #cap .cd-notice{margin:6px 12px 10px;padding:8px 10px;border-radius:12px;background:#f4f8f5;color:#52685a;font-size:12px;line-height:1.6}
+  #cap .cd-notice:empty{display:none}
   #cap .cd-panel-new:empty{display:none}
-  #cap .cd-panel-new:not(:empty){margin:0 13px 14px;background:#fff;border:1px solid #dce7df;border-radius:18px;overflow:hidden}
-  #cap .cd-bottom{width:min(560px,100%);grid-template-columns:repeat(4,1fr);padding:7px 5px calc(7px + env(safe-area-inset-bottom,0));}
-  #cap .cd-bottom button{font-size:12px;min-height:55px}
-  #cap .cd-bottom button b{font-size:22px}
-  #cap .cd-notice{margin:6px 12px 10px;font-size:12px}
-  @media(max-width:380px){#cap .cd-hero-new .cd-avatar{width:70px;height:70px;min-width:70px}#cap .cd-stats-new .cd-stat b{font-size:19px}#cap .cd-online-new strong{font-size:16px}}
+  #cap .cd-panel-new:not(:empty){margin:0 12px 14px;background:#fff;border:1px solid #dce7df;border-radius:18px;overflow:hidden}
+  #cap .cd-bottom{position:fixed;z-index:46;left:50%;right:auto;bottom:0;transform:translateX(-50%);width:min(560px,100%);max-width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid #e0e9e2;border-radius:18px 18px 0 0;background:#fffffff7;box-shadow:0 -5px 18px #173c2410}
+  #cap .cd-bottom button{min-width:0;min-height:55px;padding:4px 1px;border:0;border-radius:13px;background:transparent;color:#273b2e;font:700 10px Cairo;white-space:nowrap}
+  #cap .cd-bottom button b{display:block;color:#087b35;font-size:21px;line-height:1.3}
+  #cap .cd-bottom button.is-active{background:#e4f6e9;color:#075d29}
+  #cap .cd-wallet{padding:12px}
+  #cap .cd-trip-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,42%);gap:10px;align-items:stretch}
+  #cap .cd-trip-details{min-width:0;display:flex;flex-direction:column;justify-content:center}
+  #cap .cd-trip .t-map{height:136px;max-height:136px;margin:0}
+  #cap .cd-trip-amounts{margin-top:10px;padding:10px 12px;border-radius:14px;background:#e8f7ed}
+  #cap .cd-trip-amounts .cd-price{font-size:21px}
+  #cap .cd-trip-amounts .cd-meta{margin:3px 0 0}
+    @media(max-width:429px){#cap .cd-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#cap .cd-stat{min-height:78px;padding:9px 6px}#cap .cd-stat span{font-size:12px}#cap .cd-stat b{font-size:19px}}
+  @media(min-width:430px){#cap .cd-wrap{max-width:560px}#cap .cd-driver{grid-template-columns:minmax(0,1fr) 90px}#cap .cd-avatar{width:88px;height:88px}#cap .cd-trip .t-map{height:165px;max-height:165px}}
+  @media(max-width:360px){#cap .cd-hero{padding-left:11px;padding-right:11px}#cap .cd-avatar{width:70px;height:70px;min-width:70px}#cap .cd-online{margin-left:9px;margin-right:9px;padding:10px}#cap .cd-toggle{min-width:100px;font-size:12px}#cap .cd-stats{gap:5px;padding-left:9px;padding-right:9px}#cap .cd-stat{min-height:78px;padding:8px 3px}#cap .cd-section{margin-left:9px;margin-right:9px}#cap .cd-trip .cd-actions{grid-template-columns:1fr 1fr}#cap .cd-bottom button{font-size:9px}}
   `;
-  style.textContent += css;
   document.head.appendChild(style);
 
   function token() {
@@ -182,57 +207,55 @@
 
     var wrap = node('div', 'cd-wrap');
     wrap.innerHTML = `
-      <header class="cd-hero cd-hero-new">
+      <header class="cd-hero">
         <div class="cd-head">
           <button class="cd-icon" id="cd-alert" aria-label="الإشعارات">♧</button>
           <div class="cd-brand">على طريقي<small>Ala Tareeqi · لوحة الكابتن</small></div>
-          <button class="cd-icon" id="cd-help" aria-label="الدعم">؟</button>
+          <button class="cd-icon" id="cd-help" aria-label="الدعم">☰</button>
         </div>
         <div class="cd-driver">
-          <div class="cd-avatar" id="cd-avatar">ك</div>
           <div class="cd-driver-info">
             <h2 id="cd-name">الكابتن</h2>
-            <p id="cd-car">كابتن على طريقي</p>
+            <p id="cd-car">بيانات السيارة</p>
             <div class="cd-rating" id="cd-rating">⭐ جاري تحميل التقييم</div>
           </div>
+          <div class="cd-avatar" id="cd-avatar">ك</div>
         </div>
       </header>
 
-      <section class="cd-online cd-online-new">
-        <div><strong>حالة الاتصال</strong><small id="cd-online-caption">أنت جاهز لاستقبال الرحلات</small></div>
+      <section class="cd-online">
+        <div><strong id="cd-online-title">حالة الاتصال</strong><small id="cd-online-caption">جاري تحميل حالة الاتصال...</small></div>
         <button class="cd-toggle" id="cd-toggle">جاري التحميل...</button>
       </section>
 
-      <section class="cd-radius cd-radius-new" aria-label="نطاق استقبال الطلبات">
-        <div class="cd-radius-title"><label for="cd-radius-select">نطاق استقبال الطلبات</label><span>📍</span></div>
-        <select id="cd-radius-select">
-          <option value="2">طلبات في نطاق 2 كم</option>
-          <option value="3">طلبات في نطاق 3 كم</option>
-          <option value="5">طلبات في نطاق 5 كم</option>
-          <option value="10">طلبات في نطاق 10 كم</option>
-          <option value="60">أقصى مدى (حتى 60 كم)</option>
-          <option value="0">بدون تحديد مسافة</option>
-        </select>
-        <small id="cd-radius-help">ستظهر الطلبات القريبة منك حسب النطاق الذي تختاره.</small>
+      <section class="cd-stats">
+        <div class="cd-stat"><span>الرصيد</span><b id="cd-balance">—</b></div>
+        <div class="cd-stat"><span>صافي الأرباح</span><b id="cd-earn">—</b></div>
+        <div class="cd-stat"><span>عدد الرحلات</span><b id="cd-count">—</b></div>
+        <div class="cd-stat"><span>متوسط التقييم</span><b id="cd-avg">—</b></div>
       </section>
 
-      <div class="cd-stats cd-stats-new">
-        <div class="cd-stat"><span>صافي الأرباح</span><b id="cd-earn">—</b></div>
-        <div class="cd-stat"><span>الرحلات المكتملة</span><b id="cd-count">—</b></div>
-        <div class="cd-stat"><span>متوسط التقييم</span><b id="cd-avg">—</b></div>
-        <div class="cd-stat"><span>عدد التقييمات</span><b id="cd-rates">—</b></div>
-      </div>
+      <section class="cd-radius" aria-label="نطاق استقبال الطلبات">
+        <div class="cd-radius-title"><label for="cd-radius-select">📍 نطاق استقبال الطلبات</label>
+          <select id="cd-radius-select">
+            <option value="2">2 كم</option><option value="3">3 كم</option><option value="5">5 كم</option>
+            <option value="10">10 كم</option><option value="60">60 كم</option><option value="0">بدون تحديد</option>
+          </select>
+        </div>
+        <small id="cd-radius-help">تظهر الطلبات القريبة حسب النطاق المختار.</small>
+      </section>
 
-      <section class="cd-section cd-requests-new">
-        <div class="cd-section-head"><span>طلبات الرحلات القريبة</span><button id="cd-refresh" type="button" aria-label="تحديث الطلبات">↻ تحديث</button></div>
+      <section class="cd-section">
+        <div class="cd-section-head"><span>🚘 طلبات الرحلات القريبة</span><button id="cd-refresh" type="button">↻ تحديث</button></div>
         <div id="cd-trips"><div class="cd-empty">جاري تحميل الرحلات...</div></div>
         <p class="cd-notice" id="cd-notice" role="status"></p>
       </section>
       <div id="cd-panel" class="cd-panel-new"></div>
 
-      <nav class="cd-bottom">
-        <button data-panel="home"><b>⌂</b>الرئيسية</button>
+      <nav class="cd-bottom" aria-label="التنقل الرئيسي">
+        <button data-panel="home" class="is-active"><b>⌂</b>الرئيسية</button>
         <button data-panel="history"><b>◷</b>الرحلات</button>
+        <button id="cd-online-nav"><b>●</b>متصل الآن</button>
         <button data-panel="wallet"><b>▣</b>المحفظة</button>
         <button id="cd-account"><b>♙</b>حسابي</button>
       </nav>
@@ -243,7 +266,8 @@
     document.getElementById('cd-toggle').addEventListener('click', toggleOnline);
     document.getElementById('cd-refresh').addEventListener('click', refresh);
     document.getElementById('cd-radius-select').addEventListener('change', saveRadius);
-    document.getElementById('cd-online-nav').addEventListener('click', toggleOnline);
+    var onlineNav = document.getElementById('cd-online-nav');
+    if (onlineNav) onlineNav.addEventListener('click', toggleOnline);
 
     document.getElementById('cd-account').addEventListener('click', function () {
       var b = document.getElementById('c-menu');
@@ -409,6 +433,8 @@
     b.classList.toggle('off', !online);
     var caption = document.getElementById('cd-online-caption');
     if (caption) caption.textContent = online ? 'أنت جاهز لاستقبال الرحلات' : 'فعّل الاتصال لبدء استقبال الطلبات';
+    var nav = document.getElementById('cd-online-nav');
+    if (nav) { nav.innerHTML = '<b>●</b>' + (online ? 'متصل الآن' : 'غير متصل'); nav.classList.toggle('is-active', online); }
   }
 
   function notice(s) {
@@ -464,6 +490,8 @@
 
     api('/api/captain/wallet').then(function (d) {
       var summary = d.summary || {};
+      var balanceNode = document.getElementById('cd-balance');
+      if (balanceNode) balanceNode.textContent = money(d.balance || 0);
       document.getElementById('cd-earn').textContent =
         money(summary.net_earnings);
       document.getElementById('cd-count').textContent =
@@ -514,24 +542,30 @@
     }[t.status] || 'رحلة';
 
     c.appendChild(node('div', 'cd-meta', state));
-    c.appendChild(node('div', 'cd-route', '📍 الانطلاق: ' + (t.pickup_text || 'غير محدد')));
-    c.appendChild(node('div', 'cd-route', '🔴 الوجهة: ' + (t.dest_text || 'غير محدد')));
-    c.appendChild(node(
-      'div',
-      'cd-meta',
-      'بُعد الطلب عنك: ' + (t.pickup_distance_km == null ? 'غير محدد' : t.pickup_distance_km + ' كم') + ' · مسافة الرحلة: ' + (t.distance_km || '—') + ' كم · ' +
-      (t.minutes || '—') + ' دقيقة · ' + ({economy:'اقتصادي',vip:'VIP',family:'عائلي',scooter:'سكوتر'}[t.car_type] || t.car_type || '')
+
+    var main = node('div', 'cd-trip-main');
+    var details = node('div', 'cd-trip-details');
+    details.appendChild(node('div', 'cd-route', '📍 الانطلاق: ' + (t.pickup_text || 'غير محدد')));
+    details.appendChild(node('div', 'cd-route', '🔴 الوجهة: ' + (t.dest_text || 'غير محدد')));
+    details.appendChild(node('div', 'cd-meta',
+      'مسافة الرحلة: ' + (t.distance_km || '—') + ' كم · ' + (t.minutes || '—') + ' دقيقة · ' +
+      ({economy:'اقتصادي',vip:'VIP',family:'عائلي',scooter:'سكوتر'}[t.car_type] || t.car_type || '')
     ));
-    if (isActive && t.status !== 'requested') {
-      c.appendChild(node('div', 'cd-price', 'صافي مستحقاتك: ' + money(t.net_price_egp)));
-      c.appendChild(node('div', 'cd-meta', 'المبلغ الذي يستلمه الكابتن نقدًا من الراكب: ' + money(t.gross_price_egp || t.price_egp) + ' · عمولة المنصة: ' + money(t.commission_egp)));
-    } else {
-      c.appendChild(node('div', 'cd-price', 'صافي مستحقاتك بعد العمولة: ' + money(t.net_price_egp)));
-      c.appendChild(node('div', 'cd-meta', 'سعر الراكب: ' + money(t.gross_price_egp || t.price_egp) + ' · عمولة المنصة: ' + money(t.commission_egp)));
-    }
+    main.appendChild(details);
     var mapBox = node('div', 't-map');
-    c.appendChild(mapBox);
+    main.appendChild(mapBox);
+    c.appendChild(main);
     if (window.AlaTripMap) window.AlaTripMap.mount(mapBox, t, {stage: !isActive ? 'preview' : (t.status === 'ongoing' ? 'trip' : (t.captain_arrived ? 'preview' : 'pickup')), driverLocation: t.captain_location});
+
+    var amountBox = node('div', 'cd-trip-amounts');
+    if (isActive && t.status !== 'requested') {
+      amountBox.appendChild(node('div', 'cd-price', 'صافي مستحقاتك: ' + money(t.net_price_egp)));
+      amountBox.appendChild(node('div', 'cd-meta', 'المبلغ النقدي من الراكب: ' + money(t.gross_price_egp || t.price_egp) + ' · عمولة المنصة: ' + money(t.commission_egp)));
+    } else {
+      amountBox.appendChild(node('div', 'cd-price', 'صافي مستحقاتك: ' + money(t.net_price_egp)));
+      amountBox.appendChild(node('div', 'cd-meta', 'سعر الراكب: ' + money(t.gross_price_egp || t.price_egp) + ' · عمولة المنصة: ' + money(t.commission_egp)));
+    }
+    c.appendChild(amountBox);
 
     var actions = node('div', 'cd-actions');
 
@@ -587,8 +621,10 @@
     if (!p) return;
 
     p.innerHTML = '';
+    var navButtons = root.querySelectorAll('.cd-bottom [data-panel]');
+    navButtons.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-panel') === which); });
 
-    if (which === 'home') return;
+    if (which === 'home') { navButtons.forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-panel') === 'home'); }); return; }
 
     if (which === 'history') {
       p.appendChild(node('div', 'cd-empty', 'جاري تحميل سجل الرحلات...'));
