@@ -160,6 +160,12 @@ async function tripFor(env, id, uid) {
       out.rider = await env.DB.prepare(
         "SELECT full_name, phone FROM users WHERE id = ?"
       ).bind(t.rider_id).first();
+      const live = await env.DB.prepare(
+        "SELECT captain_lat AS lat, captain_lng AS lng, location_updated_at FROM captain_profiles WHERE user_id = ?"
+      ).bind(t.captain_id).first();
+      if (live && live.lat !== null && live.lng !== null) {
+        out.captain_location = { lat: Number(live.lat), lng: Number(live.lng), updated_at: live.location_updated_at };
+      }
     }
   }
 
@@ -563,6 +569,7 @@ export async function handleTrips(request, env, url, h) {
           open: [],
           online,
           rating: rat,
+          captain_location: cp.captain_lat !== null && cp.captain_lng !== null ? { lat:Number(cp.captain_lat), lng:Number(cp.captain_lng), updated_at:cp.location_updated_at } : null,
           request_radius_km: Number.isFinite(Number(cp.request_radius_km)) ? Number(cp.request_radius_km) : 5
         });
       }
@@ -600,6 +607,7 @@ export async function handleTrips(request, env, url, h) {
 
       return json({
         active: null,
+        captain_location: cp.captain_lat !== null && cp.captain_lng !== null ? { lat:Number(cp.captain_lat), lng:Number(cp.captain_lng), updated_at:cp.location_updated_at } : null,
         open: list,
         online,
         rating: rat,
