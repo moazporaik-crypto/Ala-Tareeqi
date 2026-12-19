@@ -50,24 +50,6 @@
     ".t-job{border:1px solid var(--line);border-radius:12px;padding:6px 14px 12px;margin-bottom:10px}" +
     ".t-err{color:#d93025;min-height:1.4em;font-size:.92rem;margin:6px 0 0}" +
     ".t-note{color:var(--mut);font-size:.9rem;margin:10px 0 0;text-align:center}";
-
-  st.textContent +=
-    "#trip{background:#f2f7f4} .t-card{max-width:520px;background:#f2f7f4;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}" +
-    ".t-top{background:linear-gradient(135deg,#064d22,#087d32 62%,#0da640);padding:16px}" +
-    ".t-brand{font-size:1.65rem;font-weight:900}.t-sub{font-size:1.12rem;font-weight:800}" +
-    ".t-body{padding:12px;display:grid;gap:12px}" +
-    ".t-progress{background:#fff;border-radius:22px;padding:14px 8px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;box-shadow:0 4px 16px #1231}" +
-    ".t-step{font-size:.8rem;font-weight:800;color:#68766d}.t-step i{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;margin:0 auto 6px;background:#dce4df;color:#fff;font-style:normal;font-size:21px}.t-step.done{color:#14251a}.t-step.done i{background:#079536}" +
-    ".t-mapcard,.t-info,.t-who{background:#fff;border-radius:22px;padding:14px;box-shadow:0 4px 16px #1231}" +
-    ".t-map{height:205px;border-radius:16px;background:linear-gradient(145deg,#7ac8ef 0 35%,#e8eee9 35% 100%);position:relative;overflow:hidden;margin-bottom:10px}" +
-    ".t-map:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(25deg,transparent 0 18px,#fff9 19px 21px,transparent 22px 38px),repeating-linear-gradient(115deg,transparent 0 28px,#d2d9d2 29px 31px,transparent 32px 55px)}" +
-    ".t-map:after{content:'';position:absolute;left:12%;right:12%;top:52%;height:7px;background:#078c35;border:2px solid white;border-radius:100%;transform:rotate(-12deg)}" +
-    ".t-map-pin{position:absolute;z-index:2;background:#fff;border:3px solid #07963b;color:#087b32;border-radius:18px;padding:6px 8px;font-weight:900;font-size:.75rem;box-shadow:0 3px 10px #1233}.t-map-pin.start{left:7%;bottom:17%}.t-map-pin.end{right:6%;top:12%;border-color:#df2727;color:#c51e1e}.t-map-label{position:absolute;z-index:2;left:36%;top:43%;font-weight:900;text-shadow:0 1px white,1px 0 white}" +
-    ".t-maplink{display:block;text-align:center;text-decoration:none;background:#f2faf4;border:1px solid #d4e9da;border-radius:14px;padding:10px;color:#08672d;font-weight:900}" +
-    ".t-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:4px;margin-top:12px}.t-stat{border-left:1px solid #dce5df;padding:4px}.t-stat:last-child{border:0}.t-stat small{display:block;color:#607067;font-weight:700}.t-stat b{display:block;font-size:1.05rem;margin-top:4px}" +
-    ".t-row{padding:9px 0}.t-who{margin:0}.t-who span{display:block;color:#536258;margin-top:4px}" +
-    ".t-btn{background:linear-gradient(135deg,#079c36,#006b25);padding:13px;font-weight:900}.t-btn.red{background:#fff;color:#c91e25;border:2px solid #df2525;box-shadow:none}.t-btn.alt{background:#eff8f1;color:#087b32;border:1px solid #d7e8dc;box-shadow:none}" +
-    "@media(max-width:370px){.t-map{height:175px}.t-step{font-size:.7rem}.t-stat b{font-size:.92rem}}";
   document.head.appendChild(st);
 
   function row(box, k, v) {
@@ -84,7 +66,7 @@
   }
 
   function navLink(lat, lng, label) {
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    if (typeof lat !== "number" || typeof lng !== "number") return null;
     var a = el("a", "t-btn alt", label);
     a.href = "https://www.google.com/maps/dir/?api=1&destination=" + lat + "," + lng + "&travelmode=driving";
     a.target = "_blank";
@@ -115,66 +97,30 @@
   function renderTrip(t) {
     tripId = t.id;
     panel.hidden = false;
-    $("t-head").textContent = HEAD[t.status] || "رحلتك الحالية";
+    $("t-head").textContent = HEAD[t.status] || "";
     var b = $("t-body");
     b.textContent = "";
-
-    var progress = el("div", "t-progress");
-    [
-      ["✓", "تم تأكيد الطلب", t.status !== "requested"],
-      ["🚗", "الكابتن في الطريق", t.status === "accepted" || t.status === "ongoing"],
-      ["⚑", "الوصول للوجهة", t.status === "completed"]
-    ].forEach(function (x) {
-      var q = el("div", "t-step" + (x[2] ? " done" : ""));
-      q.appendChild(el("i", null, x[0]));
-      q.appendChild(el("span", null, x[1]));
-      progress.appendChild(q);
-    });
-    b.appendChild(progress);
-
-    var map = el("section", "t-mapcard");
-    var visual = el("div", "t-map");
-    visual.appendChild(el("span", "t-map-pin start", "نقطة الانطلاق"));
-    visual.appendChild(el("span", "t-map-pin end", "الوجهة"));
-    visual.appendChild(el("span", "t-map-label", "مسار توضيحي · الإسكندرية"));
-    map.appendChild(visual);
-    var destination = navLink(Number(t.dest_lat), Number(t.dest_lng), "📍 عرض المسار على Google Maps ↗");
-    if (destination) map.appendChild(destination);
-    var stats = el("div", "t-stats");
-    [["المسافة", t.distance_km ? t.distance_km + " كم" : "—"],
-     ["الوقت المتوقع", t.minutes ? t.minutes + " دقيقة" : "—"],
-     ["قيمة الرحلة", t.price_egp + " جنيه"]].forEach(function (x) {
-       var q = el("div", "t-stat");
-       q.appendChild(el("small", null, x[0]));
-       q.appendChild(el("b", null, x[1]));
-       stats.appendChild(q);
-    });
-    map.appendChild(stats);
-    b.appendChild(map);
-
-    var details = el("section", "t-info");
-    row(details, "نقطة الانطلاق", t.pickup_text || "غير محدد");
-    row(details, "الوجهة", t.dest_text || "غير محدد");
-    row(details, "نوع السيارة", TYPE_LBL[t.car_type] || t.car_type);
-    b.appendChild(details);
-
+    if (t.status === "requested") {
+      b.appendChild(el("div", "t-spin"));
+    }
+    row(b, "من", t.pickup_text);
+    row(b, "إلى", t.dest_text);
+    row(b, "نوع السيارة", TYPE_LBL[t.car_type] || t.car_type);
+    if (t.distance_km) row(b, "المسافة", t.distance_km + " كم تقريبًا");
+    row(b, "السعر", t.price_egp + " ج.م");
     if (t.captain) {
-      var w = el("section", "t-who");
-      w.appendChild(el("b", null, "🚘 الكابتن: " + t.captain.full_name));
+      var w = el("div", "t-who");
+      w.appendChild(el("b", null, "الكابتن: " + t.captain.full_name));
       w.appendChild(el("span", null, (t.captain.car_model || "") + " · " + (t.captain.car_plate || "")));
-      if (t.captain.rating_avg) w.appendChild(el("span", null, "⭐ " + t.captain.rating_avg + (t.captain.rating_count ? " · " + t.captain.rating_count + " تقييم" : "")));
       b.appendChild(w);
-      var call1 = phoneLink(t.captain.phone, "☎ الاتصال بالكابتن");
+      var call1 = phoneLink(t.captain.phone, "اتصل بالكابتن");
       if (call1) b.appendChild(call1);
     }
-
     var er = el("p", "t-err");
     er.setAttribute("role", "alert");
     if (t.status === "requested" || t.status === "accepted") {
-      if (t.status === "requested") {
-        b.insertBefore(el("div", "t-info t-note", "جاري البحث عن كابتن متاح. هنحدّث حالة الطلب تلقائيًا."), b.children[1]);
-      }
-      var cancel = el("button", "t-btn red", "إلغاء الرحلة ✕");
+      if (t.status === "requested") b.appendChild(el("p", "t-note", "الطلب بيفضل شغال 30 دقيقة. لو مفيش كابتن ظهر تقدر تلغيه."));
+      var cancel = el("button", "t-btn red", "إلغاء الرحلة");
       cancel.type = "button";
       cancel.onclick = function () {
         cancel.disabled = true;
