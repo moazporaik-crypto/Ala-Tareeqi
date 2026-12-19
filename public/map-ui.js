@@ -293,7 +293,7 @@
       else { captainLayers[id]=window.L.marker([d.lat,d.lng],{icon:icon}).addTo(map); }
     });
     Object.keys(captainLayers).forEach(function(id){if(!keep[id]){map.removeLayer(captainLayers[id]);delete captainLayers[id];if(selectedCaptain&&String(selectedCaptain.id)===id){selectedCaptain=null;if(window.AlaRiderBooking)window.AlaRiderBooking.setSelected(null);}}});
-    window.dispatchEvent(new CustomEvent('ala:captains-updated',{detail:items||[]})); var status=$('nearby-status'); if(status) status.textContent=items&&items.length?'الكباتن المتاحون ظاهرون على الخريطة. اضغط اطلب رحلتك وسنختار الأقرب تلقائيًا.':'لا يوجد كباتن متصلون ظاهرون حاليًا؛ يمكنك إرسال الطلب وسيستمر البحث.';
+    window.dispatchEvent(new CustomEvent('ala:captains-updated',{detail:items||[]})); var status=$('nearby-status'); if(status) status.textContent=items&&items.length?'الكباتن المتاحون ظاهرون على الخريطة. سيظهر لك أقرب كابتن وسعره لتوافق قبل تأكيد الرحلة.':'لا يوجد كباتن متصلون ظاهرون حاليًا؛ يمكنك إرسال الطلب وسيستمر البحث.';
   }
   function loadCaptains() {
     var h={}; if(tok()) h.authorization='Bearer '+tok();
@@ -316,64 +316,6 @@
       .then(function (d) { if (my === seq) { msg(""); showQuote(d); window.dispatchEvent(new CustomEvent("ala:quote-ready",{detail:d})); } })
       .catch(function (ex) { if (my === seq) { clearQuote(); msg(ex.message); } });
   }
-
-  // خريطة موحدة قابلة لإعادة الاستخدام في شاشة الراكب والكابتن.
-  window.AlaTripMap = {
-    render: function (container, trip, options) {
-      options = options || {};
-      if (!container || !trip) return function () {};
-      container.innerHTML = '';
-      container.style.cssText += ';height:270px;min-height:270px;width:100%;border-radius:16px;overflow:hidden;background:#e8eee9;position:relative;';
-      var mapEl = el('div'); mapEl.style.cssText = 'height:100%;width:100%;'; container.appendChild(mapEl);
-      var disposed = false, m = null, route = null, approachRoute = null, liveMarker = null, refreshTimer = null, lastLiveKey = "";
-      function draw() {
-        if (disposed || !window.L) return;
-        var L = window.L;
-        var a = [Number(trip.pickup_lat), Number(trip.pickup_lng)], b = [Number(trip.dest_lat), Number(trip.dest_lng)];
-        if (!a.every(Number.isFinite) || !b.every(Number.isFinite)) { container.textContent = 'إحداثيات الرحلة غير متاحة.'; return; }
-        m = L.map(mapEl, { zoomControl:true, scrollWheelZoom:false }).setView(a, 13);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'&copy; OpenStreetMap' }).addTo(m);
-        L.marker(a).addTo(m).bindPopup('مكان الانطلاق');
-        L.marker(b).addTo(m).bindPopup('الوجهة');
-        route = L.polyline([a,b], {color:'#087b35',weight:5,dashArray:'7 7'}).addTo(m);
-        m.fitBounds(L.latLngBounds([a,b]).pad(0.22));
-        var url = 'https://router.project-osrm.org/route/v1/driving/'+a[1]+','+a[0]+';'+b[1]+','+b[0]+'?overview=full&geometries=geojson';
-        _fetch(url).then(function(r){if(!r.ok) throw Error('route');return r.json();}).then(function(d){
-          if(disposed || !d.routes || !d.routes[0]) return;
-          var pts=d.routes[0].geometry.coordinates.map(function(c){return [c[1],c[0]];});
-          if(route) m.removeLayer(route);
-          route=L.polyline(pts,{color:'#087b35',weight:6,opacity:.9}).addTo(m);
-          m.fitBounds(route.getBounds().pad(.2));
-        }).catch(function(){});
-        function updateLive(){
-          if(disposed || !options.getLiveLocation) return;
-          Promise.resolve(options.getLiveLocation()).then(function(pos){
-            if(disposed || !pos || !Number.isFinite(Number(pos.lat)) || !Number.isFinite(Number(pos.lng))) return;
-            var live=[Number(pos.lat),Number(pos.lng)];
-            if(!liveMarker) liveMarker=L.marker(live).addTo(m).bindPopup('موقع الكابتن');
-            else liveMarker.setLatLng(live);
-            // للكابتن: خط الوصول إلى الراكب يظهر قبل القبول، وخط الرحلة للوجهة يظل ظاهرًا.
-            var key=live[0].toFixed(4)+','+live[1].toFixed(4);
-            if(options.showApproachRoute && key!==lastLiveKey){
-              lastLiveKey=key;
-              var approachUrl='https://router.project-osrm.org/route/v1/driving/'+live[1]+','+live[0]+';'+a[1]+','+a[0]+'?overview=full&geometries=geojson';
-              _fetch(approachUrl).then(function(r){if(!r.ok)throw Error('route');return r.json();}).then(function(d){
-                if(disposed||!d.routes||!d.routes[0])return;
-                var line=d.routes[0].geometry.coordinates.map(function(c){return [c[1],c[0]];});
-                if(approachRoute)m.removeLayer(approachRoute);
-                approachRoute=L.polyline(line,{color:'#2476d2',weight:4,dashArray:'6 7'}).addTo(m);
-              }).catch(function(){});
-            }
-          }).catch(function(){});
-        }
-        updateLive();
-        if(options.getLiveLocation) refreshTimer=setInterval(updateLive,5000);
-        setTimeout(function(){if(m&&!disposed)m.invalidateSize();},100);
-      }
-      if (window.L) draw(); else loadLeaflet(draw);
-      return function(){disposed=true;if(refreshTimer)clearInterval(refreshTimer);if(m){m.remove();m=null;}};
-    }
-  };
 
   // ===== ربط عناصر الصفحة =====
   window.AlaMapState = S;
