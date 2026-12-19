@@ -20,6 +20,7 @@
   .cd-online{margin:-4px 12px 14px;position:relative;background:#fff;border-radius:22px;padding:13px 16px;box-shadow:0 4px 14px #1232;display:flex;align-items:center;justify-content:space-between;gap:10px}.cd-online strong{font-size:19px}.cd-radius{margin:0 12px 14px;background:#fff;border:1px solid #dce7df;border-radius:18px;padding:14px;box-shadow:0 2px 8px #1231}.cd-radius label{display:block;font-weight:900;margin-bottom:8px}.cd-radius select{width:100%;border:1px solid #cbd9ce;border-radius:12px;background:#f8fcf9;padding:12px;font:700 15px Cairo;color:#17351f}.cd-radius small{display:block;color:#627166;margin-top:7px;line-height:1.7}.cd-toggle{border:0;border-radius:30px;background:#07852e;color:#fff;padding:10px 18px;font:800 16px Cairo;min-width:150px}.cd-toggle.off{background:#b52d2d}.cd-toggle:disabled{opacity:.6}
   .cd-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 12px 14px}.cd-stat{background:#fff;border:1px solid #dce7df;border-radius:18px;padding:12px;text-align:center;box-shadow:0 2px 7px #1231}.cd-stat span{display:block;font-size:13px;color:#526258}.cd-stat b{display:block;color:#08752b;font-size:23px;direction:ltr}.cd-section{margin:0 12px 14px;background:#fff;border:1px solid #dce7df;border-radius:20px;overflow:hidden;box-shadow:0 2px 8px #1231}.cd-section-head{background:#087b2d;color:white;padding:11px 15px;font-size:19px;font-weight:900;display:flex;justify-content:space-between;align-items:center}.cd-trip{padding:14px;border-bottom:1px solid #e4ece6}.cd-trip:last-child{border-bottom:0}.cd-route{font-weight:800;line-height:1.8}.cd-meta{font-size:13px;color:#53645a;margin:7px 0}.cd-price{font-size:22px;font-weight:900;color:#08752b}.cd-actions{display:flex;gap:8px;margin-top:10px}.cd-btn{flex:1;border:0;border-radius:13px;padding:11px 8px;font:800 15px Cairo;background:#07852e;color:#fff}.cd-btn.red{background:#fff;color:#c32626;border:1px solid #d33}.cd-btn:disabled{opacity:.55}.cd-empty{padding:20px;text-align:center;color:#5d6b61}.cd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px}.cd-tile{border:1px solid #dce7df;border-radius:16px;background:#fff;padding:14px 8px;font:800 15px Cairo;color:#075f25;min-height:78px}.cd-tile small{display:block;color:#56645a;font-weight:500}.cd-bottom{position:fixed;z-index:46;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);background:#fff;border-top:1px solid #dce7df;display:grid;grid-template-columns:repeat(4,1fr);padding:7px 4px calc(7px + env(safe-area-inset-bottom,0))}.cd-bottom button{border:0;background:none;color:#304238;font:700 12px Cairo;padding:4px 0}.cd-bottom button b{display:block;font-size:22px;color:#08752b}.cd-notice{padding:10px 14px;color:#9b2525;font-size:13px;min-height:18px}
   .cd-wallet{padding:14px}.cd-wallet-balance{background:linear-gradient(135deg,#075d27,#0da640);color:#fff;border-radius:18px;padding:20px;text-align:center;margin-bottom:12px}.cd-wallet-balance span{display:block;font-size:14px}.cd-wallet-balance strong{display:block;font-size:29px;margin-top:8px;direction:ltr}.cd-wallet-info{background:#f0f6f1;border-radius:14px;padding:12px;margin-bottom:12px;line-height:1.9}.cd-wallet-item{padding:12px 4px;border-bottom:1px solid #e4ece6;display:flex;justify-content:space-between;gap:8px;align-items:center}.cd-wallet-item:last-child{border-bottom:0}.cd-wallet-item small{display:block;color:#68766c;font-size:12px}.cd-wallet-plus{color:#07852e;font-weight:900;direction:ltr}.cd-wallet-minus{color:#c32626;font-weight:900;direction:ltr}
+  .cd-wallet{padding:12px 13px 18px}.cd-wallet-balance{position:relative;overflow:hidden;background:radial-gradient(circle at 18% 30%,#ffffff26,transparent 34%),linear-gradient(125deg,#064c24,#078b35 58%,#075b29);border:3px solid #fff;color:#fff;border-radius:25px;padding:23px 18px;text-align:right;margin-bottom:12px;box-shadow:0 7px 18px #08752b2b}.cd-wallet-balance span{display:block;font-size:15px;font-weight:800}.cd-wallet-balance strong{display:block;font-size:34px;margin-top:7px;direction:ltr;text-align:right}.cd-wallet-balance small{display:block;font-size:13px;margin-top:7px;opacity:.92}.cd-wallet-cards{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.cd-wallet-mini{border:2px solid #fff;border-radius:20px;padding:12px 9px;box-shadow:0 4px 12px #1232;min-width:0}.cd-wallet-mini b{display:block;font-size:14px;color:#17251b}.cd-wallet-mini strong{display:block;font-size:23px;margin-top:5px;direction:ltr;text-align:center;color:#075d27}.cd-wallet-mini.reward{background:linear-gradient(135deg,#fff7d5,#ffe69a)}.cd-wallet-mini.held{background:linear-gradient(135deg,#eff8ff,#d8efff)}.cd-wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.cd-wallet-action{border:0;border-radius:18px;min-height:54px;padding:10px 7px;font:900 16px Cairo;background:linear-gradient(135deg,#08a63e,#006d27);color:#fff;box-shadow:0 4px 12px #08752b35}.cd-wallet-action.outline{background:#fff;color:#075d27;border:2px solid #08752b}.cd-wallet-action:disabled{opacity:.65}.cd-wallet-earn{background:linear-gradient(130deg,#00a94a,#075b29);color:#fff;border-radius:22px;padding:12px;margin:14px 0;box-shadow:0 5px 15px #075b2928}.cd-wallet-earn h3{margin:0 0 9px;font-size:17px}.cd-wallet-earn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:#fff;color:#102016;border-radius:15px;padding:10px 5px}.cd-wallet-earn-grid div{text-align:center;border-left:1px solid #d9e8dd;padding:3px}.cd-wallet-earn-grid div:last-child{border:0}.cd-wallet-earn-grid small{display:block;font-size:11px;color:#53645a}.cd-wallet-earn-grid b{display:block;font-size:15px;color:#075d27;direction:ltr}.cd-wallet-info{background:#f0f6f1;border-radius:14px;padding:12px;margin-bottom:12px;line-height:1.9}.cd-wallet-item{padding:12px 4px;border-bottom:1px solid #e4ece6;display:flex;justify-content:space-between;gap:8px;align-items:center}.cd-wallet-item:last-child{border-bottom:0}.cd-wallet-item small{display:block;color:#68766c;font-size:12px}.cd-wallet-plus{color:#07852e;font-weight:900;direction:ltr}.cd-wallet-minus{color:#c32626;font-weight:900;direction:ltr}.cd-wallet-subhead{font-weight:900;font-size:18px;margin:17px 2px 8px;color:#123d21}.cd-wallet-methods{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0 14px}.cd-wallet-method{background:#fff;border:1px solid #dce8df;border-radius:15px;padding:12px 5px;text-align:center;font-size:13px;font-weight:800;color:#174326}.cd-wallet-note{font-size:12px;color:#607166;line-height:1.7;margin:6px 2px 12px}
   /* تحسين بصري متجاوب لشاشة الكابتن مع الحفاظ على وظائفها الحالية */
   #cap{background:#f3f8f4}
   #cap .cd-wrap{padding-bottom:12px}
@@ -693,86 +694,89 @@
 
     if (which === 'wallet') {
       p.appendChild(node('div', 'cd-empty', 'جاري تحميل بيانات المحفظة...'));
-
-      api('/api/captain/wallet').then(function (d) {
+      Promise.all([api('/api/captain/wallet'), api('/api/captain/withdrawals')]).then(function (result) {
         p.innerHTML = '';
-
-        var summary = d.summary || {};
-        var movements = d.movements || [];
-        var balance = Number(d.balance || 0);
-
+        var d = result[0] || {}, wdata = result[1] || {};
+        var summary = d.summary || {}, movements = d.movements || [];
+        var balance = Number(d.balance || 0), reserved = Number(wdata.reserved || 0);
+        var available = Number(wdata.available != null ? wdata.available : balance);
         var wrap = node('div', 'cd-wallet');
 
         var balanceBox = node('div', 'cd-wallet-balance');
-        balanceBox.appendChild(node('span', null, 'رصيد المحفظة الحالي'));
-        balanceBox.appendChild(node('strong', null, money(balance)));
+        balanceBox.appendChild(node('span', null, 'الرصيد المتاح للكابتن'));
+        balanceBox.appendChild(node('strong', null, money(available)));
+        balanceBox.appendChild(node('small', null, 'الرصيد المتاح للسحب أو الاستخدام'));
         wrap.appendChild(balanceBox);
 
-        var info = node('div', 'cd-wallet-info');
-        info.appendChild(node('div', null, 'صافي الأرباح: ' + money(summary.net_earnings)));
-        info.appendChild(node('div', null, 'الرحلات المكتملة: ' + (summary.completed_trips || 0)));
+        var cards = node('div', 'cd-wallet-cards');
+        var rewards = node('div', 'cd-wallet-mini reward');
+        rewards.appendChild(node('b', null, 'الكاش باك والمكافآت'));
+        rewards.appendChild(node('strong', null, money(summary.cashback_rewards || 0)));
+        var held = node('div', 'cd-wallet-mini held');
+        held.appendChild(node('b', null, 'الرصيد المحجوز'));
+        held.appendChild(node('strong', null, money(reserved)));
+        cards.appendChild(rewards); cards.appendChild(held); wrap.appendChild(cards);
 
-        if (balance < 0) {
-          info.appendChild(node(
-            'div',
-            null,
-            'عليك مديونية مستحقة بقيمة ' + money(Math.abs(balance))
-          ));
-        } else {
-          info.appendChild(node('div', null, 'لا توجد مديونية مسجلة على المحفظة.'));
-        }
+        var actions = node('div', 'cd-wallet-actions');
+        var withdraw = node('button', 'cd-wallet-action outline', 'سحب الرصيد');
+        var topup = node('button', 'cd-wallet-action', 'شحن المحفظة');
+        topup.type = 'button';
+        topup.addEventListener('click', function () { alert('شحن محفظة الكابتن غير متاح إلكترونياً حالياً.'); });
+        actions.appendChild(withdraw); actions.appendChild(topup); wrap.appendChild(actions);
 
-        wrap.appendChild(info);
+        var earn = node('div', 'cd-wallet-earn');
+        earn.appendChild(node('h3', null, 'إجمالي أرباحك'));
+        var earnGrid = node('div', 'cd-wallet-earn-grid');
+        [[ 'أرباح اليوم', summary.today_earnings ], ['أرباح الأسبوع', summary.week_earnings], ['إجمالي الأرباح', summary.net_earnings ]].forEach(function (item) {
+          var cell = node('div'); cell.appendChild(node('small', null, item[0])); cell.appendChild(node('b', null, money(item[1] || 0))); earnGrid.appendChild(cell);
+        });
+        earn.appendChild(earnGrid); wrap.appendChild(earn);
+
         var wd = node('div', 'cd-wallet-info');
         wd.appendChild(node('b', null, 'طلب سحب الأرباح'));
-        wd.appendChild(node('div', null, 'المتاح للسحب: جاري الحساب...'));
-        var wa = node('input'); wa.type = 'number'; wa.min = '1'; wa.step = '0.01'; wa.placeholder = 'مبلغ السحب بالجنيه'; wa.inputMode = 'decimal'; wa.style.cssText = 'width:100%;padding:11px;border:1px solid #cbd8ce;border-radius:10px;margin-top:8px;font:inherit';
-        var wn = node('input'); wn.maxLength = 120; wn.placeholder = 'ملاحظة أو طريقة استلام (اختياري)'; wn.style.cssText = wa.style.cssText;
+        wd.appendChild(node('div', null, 'المتاح للسحب: ' + money(available) + ' · المحجوز: ' + money(reserved)));
+        var wa = node('input'); wa.type = 'number'; wa.min = '1'; wa.step = '0.01'; wa.max = String(Math.max(0, available)); wa.placeholder = 'مبلغ السحب بالجنيه'; wa.inputMode = 'decimal'; wa.style.cssText = 'width:100%;padding:11px;border:1px solid #cbd8ce;border-radius:10px;margin-top:8px;font:inherit';
+        var wn = node('input'); wn.maxLength = 120; wn.placeholder = 'طريقة استلام المبلغ (اختياري)'; wn.style.cssText = wa.style.cssText;
         var wb = node('button', 'cd-btn', 'إرسال طلب السحب'); wb.type = 'button'; wb.style.marginTop = '8px';
         var we = node('div', 'cd-notice');
         wb.addEventListener('click', function () {
+          var amount = Number(wa.value);
+          if (!Number.isFinite(amount) || amount <= 0 || amount > available) { we.textContent = 'اكتب مبلغًا صحيحًا لا يتجاوز الرصيد المتاح.'; return; }
           we.textContent = ''; wb.disabled = true;
-          api('/api/captain/withdrawals', 'POST', { amount: Number(wa.value), note: wn.value.trim() }).then(function () { panel('wallet'); }).catch(function (e) { we.textContent = e.message; wb.disabled = false; });
+          api('/api/captain/withdrawals', 'POST', { amount: amount, note: wn.value.trim() }).then(function () { panel('wallet'); }).catch(function (e) { we.textContent = e.message; wb.disabled = false; });
         });
-        wd.appendChild(wa); wd.appendChild(wn); wd.appendChild(wb); wd.appendChild(we); wrap.appendChild(wd);
-        api('/api/captain/withdrawals').then(function (x) {
-          wd.childNodes[1].textContent = 'المتاح للسحب: ' + money(x.available) + ' · المحجوز: ' + money(x.reserved);
-          var list = node('div'); list.appendChild(node('b', null, 'طلبات السحب السابقة'));
-          (x.withdrawals || []).forEach(function (w) { list.appendChild(node('div', 'cd-wallet-item', (w.status === 'pending' ? 'قيد المراجعة' : w.status === 'approved' ? 'تمت الموافقة' : 'مرفوض') + ' · ' + money(w.amount) + ' ج · ' + (w.created_at || ''))); });
-          if (!(x.withdrawals || []).length) list.appendChild(node('div', 'cd-empty', 'لا توجد طلبات سحب.'));
-          wd.appendChild(list);
-        }).catch(function () {});
-        wrap.appendChild(node('h3', null, 'آخر حركات المحفظة'));
+        withdraw.addEventListener('click', function () { wa.focus(); wa.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+        wd.appendChild(wa); wd.appendChild(wn); wd.appendChild(wb); wd.appendChild(we);
+        wrap.appendChild(wd);
 
-        if (!movements.length) {
-          wrap.appendChild(node('div', 'cd-empty', 'لا توجد حركات مسجلة حتى الآن.'));
-        } else {
-          movements.forEach(function (m) {
-            var item = node('div', 'cd-wallet-item');
-            var details = node('div');
+        var methods = node('div', 'cd-wallet-methods');
+        ['دفع مسبق', 'بطاقة بنكية', 'نقدي لدى الوكيل'].forEach(function (label) { methods.appendChild(node('div', 'cd-wallet-method', label)); });
+        wrap.appendChild(node('div', 'cd-wallet-subhead', 'طريقة الشحن'));
+        wrap.appendChild(methods);
+        wrap.appendChild(node('div', 'cd-wallet-note', 'الشحن الإلكتروني غير مفعّل في الإصدار الحالي. لا يتم خصم أي مبلغ عند اختيار طرق الشحن.'));
 
-            details.appendChild(node('strong', null, m.description || m.type || 'حركة محفظة'));
-            details.appendChild(node('small', null, m.created_at || ''));
+        var requests = node('div'); requests.appendChild(node('div', 'cd-wallet-subhead', 'طلبات السحب السابقة'));
+        (wdata.withdrawals || []).forEach(function (item) {
+          requests.appendChild(node('div', 'cd-wallet-item', (item.status === 'pending' ? 'قيد المراجعة' : item.status === 'approved' ? 'تمت الموافقة' : 'مرفوض') + ' · ' + money(item.amount) + ' · ' + (item.created_at || '')));
+        });
+        if (!(wdata.withdrawals || []).length) requests.appendChild(node('div', 'cd-empty', 'لا توجد طلبات سحب سابقة.'));
+        wrap.appendChild(requests);
 
-            var amount = Number(m.amount || 0);
-            var amountNode = node(
-              'strong',
-              amount >= 0 ? 'cd-wallet-plus' : 'cd-wallet-minus',
-              (amount > 0 ? '+' : '') + money(amount)
-            );
-
-            item.appendChild(details);
-            item.appendChild(amountNode);
-            wrap.appendChild(item);
-          });
-        }
-
+        wrap.appendChild(node('div', 'cd-wallet-subhead', 'آخر المعاملات'));
+        if (!movements.length) wrap.appendChild(node('div', 'cd-empty', 'لا توجد حركات مسجلة حتى الآن.'));
+        movements.forEach(function (m) {
+          var item = node('div', 'cd-wallet-item'), details = node('div');
+          details.appendChild(node('strong', null, m.description || m.type || 'حركة محفظة'));
+          details.appendChild(node('small', null, m.created_at || ''));
+          var amount = Number(m.amount || 0);
+          item.appendChild(details);
+          item.appendChild(node('strong', amount >= 0 ? 'cd-wallet-plus' : 'cd-wallet-minus', (amount > 0 ? '+' : '') + money(amount)));
+          wrap.appendChild(item);
+        });
         p.appendChild(wrap);
       }).catch(function (e) {
-        p.innerHTML = '';
-        p.appendChild(node('div', 'cd-empty', 'تعذر تحميل المحفظة: ' + e.message));
+        p.innerHTML = ''; p.appendChild(node('div', 'cd-empty', 'تعذر تحميل المحفظة: ' + e.message));
       });
-
       return;
     }
 
