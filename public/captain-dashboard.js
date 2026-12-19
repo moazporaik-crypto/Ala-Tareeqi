@@ -300,6 +300,21 @@
   #cap .cd-sub-action{width:100%;border:1px solid #08752b;border-radius:14px;background:#fff;color:#075d27;padding:12px;font:800 15px Cairo;margin:8px 0}
   #cap .cd-sub-action.primary{background:#08752b;color:#fff}
 
+
+  #cap .cd-insight{padding:14px;margin:12px;background:#fff;border:1px solid #dce9df;border-radius:18px;box-shadow:0 4px 14px #173c2410}
+  #cap .cd-insight h3{margin:0 0 10px;color:#075d27;font-size:17px}
+  #cap .cd-insight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #cap .cd-insight-stat{padding:12px 8px;background:#f1f8f3;border-radius:14px;text-align:center;min-width:0}
+  #cap .cd-insight-stat small{display:block;color:#657469;font-size:11px}
+  #cap .cd-insight-stat b{display:block;color:#087b35;font-size:20px;overflow-wrap:anywhere}
+  #cap .cd-insight-row{padding:12px 2px;border-bottom:1px solid #e7eee9;display:flex;justify-content:space-between;gap:10px;align-items:center}
+  #cap .cd-insight-row:last-child{border:0}
+  #cap .cd-insight-row small{display:block;color:#68766c;font-size:11px}
+  #cap .cd-hotbar{height:9px;border-radius:9px;background:#e6efe8;overflow:hidden;margin-top:7px}
+  #cap .cd-hotbar i{display:block;height:100%;background:linear-gradient(90deg,#a6d7b2,#087b35);border-radius:9px}
+  #cap .cd-safe-btn{display:block;width:100%;text-align:center;text-decoration:none;box-sizing:border-box;margin:8px 0;padding:13px;border-radius:14px;background:#087b35;color:white;font:800 15px Cairo;border:0}
+  #cap .cd-safe-btn.red{background:#b32626}
+  #cap .cd-badge{display:inline-block;padding:5px 10px;border-radius:20px;background:#e7f5eb;color:#087b35;font-size:12px;font-weight:900}
   `;
   document.head.appendChild(style);
 
@@ -965,7 +980,12 @@
       var grid = node('div','cd-account-grid');
       [
         ['البيانات الشخصية','بياناتك ومعلومات السيارة','personal'],
-        ['الأداء والتقييم','ملخص الرحلات والتقييمات','performance'],
+        ['الأداء والتقييم','مؤشرات قبول وإكمال الرحلات','performance'],
+        ['التقرير المالي','أرباحك اليومية والأسبوعية والشهرية','financial'],
+        ['مناطق الطلب المرتفع','المناطق النشطة من رحلاتك السابقة','hotspots'],
+        ['الأمان والطوارئ','اتصال سريع ومشاركة موقعك','safety'],
+        ['تنبيهات السيارة والمستندات','مواعيد المستندات وحالتها','documents'],
+        ['المستويات والإنجازات','تقدمك وشارات الكابتن','achievements'],
         ['الإشعارات','رسائل وتنبيهات الحساب','notifications'],
         ['الدعم والمساعدة','تواصل مع فريق على طريقي','support']
       ].forEach(function(item){
@@ -1036,24 +1056,88 @@
       return;
     }
 
-    if (which === 'performance') {
-      addPageHead('الأداء والتقييم');
-      p.appendChild(node('div','cd-empty','جاري تحميل ملخص الأداء...'));
-      Promise.all([api('/api/captain/wallet'),api('/api/captain/trips/history')]).then(function(res){
-        p.innerHTML='';addPageHead('الأداء والتقييم');
-        var sum=res[0].summary||{}, hist=res[1].summary||{}, box=node('div','cd-profile-list');
-        function row(label,value){var r=node('div','cd-profile-row');r.appendChild(node('span',null,label));r.appendChild(node('b',null,value));box.appendChild(r);}
-        row('الرحلات المكتملة',String(sum.completed_trips||hist.completed||0));
-        row('متوسط التقييم',hist.rating_avg==null?'لا يوجد تقييم':String(hist.rating_avg)+' / 5');
-        row('عدد التقييمات',String(hist.rating_count||0));
-        row('أرباح اليوم',money(sum.today_earnings||0)+' ج.م');
-        row('أرباح الأسبوع',money(sum.week_earnings||0)+' ج.م');
-        row('صافي الأرباح',money(sum.net_earnings||0)+' ج.م');
-        p.appendChild(box);
-        var back=node('button','cd-sub-action','العودة للصفحة الرئيسية');back.type='button';back.addEventListener('click',function(){panel('home');});p.appendChild(back);
-      }).catch(function(e){p.innerHTML='';addPageHead('الأداء والتقييم');p.appendChild(node('div','cd-empty',e.message));});
-      return;
+    function insightBox(title) {
+      var box=node('section','cd-insight');
+      if(title) box.appendChild(node('h3',null,title));
+      return box;
     }
+    function insightStat(parent,label,value){var x=node('div','cd-insight-stat');x.appendChild(node('small',null,label));x.appendChild(node('b',null,String(value)));parent.appendChild(x);}
+    function loadInsights(title,callback){
+      addPageHead(title);p.appendChild(node('div','cd-empty','جاري تحميل بياناتك...'));
+      api('/api/captain/insights').then(function(d){p.innerHTML='';addPageHead(title);callback(d);})
+        .catch(function(e){p.innerHTML='';addPageHead(title);p.appendChild(node('div','cd-empty','تعذر تحميل البيانات: '+e.message));});
+    }
+    function addHomeButton(){var b=node('button','cd-sub-action','العودة للصفحة الرئيسية');b.type='button';b.addEventListener('click',function(){panel('home');window.scrollTo(0,0);});p.appendChild(b);}
+    function completedTrips(d){return (d.trips||[]).filter(function(t){return t.status==='completed';});}
+
+    if (which === 'performance') {
+      loadInsights('مركز الأداء',function(d){
+        var all=d.trips||[], done=completedTrips(d), rated=done.filter(function(t){return t.rating!=null;}), avg=rated.length? rated.reduce(function(a,t){return a+Number(t.rating||0);},0)/rated.length:0;
+        var box=insightBox('مؤشرات آخر 90 يومًا'), grid=node('div','cd-insight-grid');
+        var finished=done.length, cancelled=all.filter(function(t){return /cancel|cancelled|canceled/i.test(t.status||'');}).length;
+        var accepted=finished+cancelled, completion=accepted?Math.round(finished/accepted*100):0;
+        insightStat(grid,'الرحلات المكتملة',finished);insightStat(grid,'متوسط التقييم',rated.length?avg.toFixed(1)+' / 5':'—');
+        insightStat(grid,'عدد التقييمات',rated.length);insightStat(grid,'معدل الإكمال',completion+'%');
+        box.appendChild(grid);p.appendChild(box);
+        var note=insightBox('نصائح لتحسين أدائك');
+        [avg>=4.7?'حافظ على جودة الخدمة والتعامل الممتاز.':'اهتم بتقييمات الركاب وملاحظاتهم لتحسين تجربتهم.',completion>=85?'معدل إكمال الرحلات جيد.':'حاول تقليل إلغاء الرحلات بعد قبولها.', 'حدّث موقعك باستمرار وابقَ متاحًا في المناطق النشطة.'].forEach(function(t){note.appendChild(node('div','cd-insight-row',t));});p.appendChild(note);
+        addHomeButton();
+      });return;
+    }
+
+    if (which === 'financial') {
+      loadInsights('التقرير المالي',function(d){
+        var done=completedTrips(d), now=new Date(), day=now.toISOString().slice(0,10), week=new Date(now.getTime()-6*86400000).toISOString().slice(0,10), month=day.slice(0,7);
+        function net(t){return Number(t.price_egp||0)-Number(t.commission_egp||0);}
+        function inPeriod(t,kind){var dt=String(t.updated_at||t.created_at||'').slice(0,10);return kind==='day'?dt===day:kind==='week'?dt>=week:dt.slice(0,7)===month;}
+        function total(kind){return done.filter(function(t){return inPeriod(t,kind);}).reduce(function(a,t){return a+net(t);},0);}
+        var box=insightBox('صافي أرباح الرحلات المكتملة'),grid=node('div','cd-insight-grid');
+        insightStat(grid,'اليوم',money(total('day'))+' ج.م');insightStat(grid,'آخر 7 أيام',money(total('week'))+' ج.م');
+        insightStat(grid,'الشهر الحالي',money(total('month'))+' ج.م');insightStat(grid,'آخر 90 يومًا',money(done.reduce(function(a,t){return a+net(t);},0))+' ج.م');
+        box.appendChild(grid);p.appendChild(box);
+        var list=insightBox('ملخص آخر الرحلات المالية');
+        done.slice(0,12).forEach(function(t){var row=node('div','cd-insight-row'),left=node('div');left.appendChild(node('b',null,t.pickup_text||'رحلة مكتملة'));left.appendChild(node('small',null,(t.updated_at||t.created_at||'')+' · '+(t.distance_km||'—')+' كم'));row.appendChild(left);row.appendChild(node('b',null,money(net(t))+' ج.م'));list.appendChild(row);});
+        if(!done.length)list.appendChild(node('div','cd-empty','لا توجد أرباح مسجلة خلال آخر 90 يومًا.'));p.appendChild(list);
+        p.appendChild(node('div','cd-wallet-note','الأرقام محسوبة من الرحلات المكتملة المسجلة بالنظام، وقد تختلف عن الرصيد المتاح بالمحفظة بسبب السحوبات أو التسويات.'));addHomeButton();
+      });return;
+    }
+
+    if (which === 'hotspots') {
+      loadInsights('مناطق الطلب المرتفع',function(d){
+        var groups={};(d.trips||[]).forEach(function(t){var lat=Number(t.pickup_lat),lng=Number(t.pickup_lng);if(!Number.isFinite(lat)||!Number.isFinite(lng)||!lat||!lng)return;var key=lat.toFixed(2)+','+lng.toFixed(2);if(!groups[key])groups[key]={lat:lat,lng:lng,count:0,label:t.pickup_text||'منطقة طلب'};groups[key].count++;});
+        var zones=Object.keys(groups).map(function(k){return groups[k];}).sort(function(a,b){return b.count-a.count;}).slice(0,10),max=zones.length?zones[0].count:1,box=insightBox('أكثر نقاط الانطلاق تكرارًا · آخر 90 يومًا');
+        if(!zones.length)box.appendChild(node('div','cd-empty','لا تتوفر إحداثيات رحلات كافية لعرض المناطق النشطة بعد.'));
+        zones.forEach(function(z,i){var row=node('div','cd-insight-row'),left=node('div');left.appendChild(node('b',null,(i+1)+'. '+z.label));left.appendChild(node('small',null,z.lat.toFixed(3)+', '+z.lng.toFixed(3)+' · '+z.count+' رحلة'));var bar=node('div','cd-hotbar');var fill=node('i');fill.style.width=Math.max(5,z.count/max*100)+'%';bar.appendChild(fill);left.appendChild(bar);row.appendChild(left);var link=node('a','cd-badge','الخريطة');link.href='https://www.openstreetmap.org/?mlat='+z.lat+'&mlon='+z.lng+'#map=15/'+z.lat+'/'+z.lng;link.target='_blank';link.rel='noopener';row.appendChild(link);box.appendChild(row);});p.appendChild(box);
+        p.appendChild(node('div','cd-wallet-note','هذا التحليل مبني على مواقع انطلاق رحلاتك السابقة، وليس بيانات طلبات جميع الركاب لحظيًا.'));addHomeButton();
+      });return;
+    }
+
+    if (which === 'safety') {
+      addPageHead('الأمان والطوارئ');
+      var box=insightBox('اتصال سريع في حالات الطوارئ');
+      [['الشرطة · 122','tel:122'],['الإسعاف · 123','tel:123'],['المطافئ · 180','tel:180']].forEach(function(x,i){var a=node('a','cd-safe-btn'+(i===0?' red':''),x[0]);a.href=x[1];box.appendChild(a);});
+      var share=node('button','cd-safe-btn','مشاركة موقعي الحالي');share.type='button';share.addEventListener('click',function(){if(!navigator.geolocation){notice('تحديد الموقع غير متاح على هذا الجهاز.');return;}share.disabled=true;share.textContent='جاري تحديد الموقع...';navigator.geolocation.getCurrentPosition(function(pos){var lat=pos.coords.latitude,lng=pos.coords.longitude,url='https://www.google.com/maps?q='+lat+','+lng;var text='موقعي الحالي مع على طريقي: '+url;if(navigator.share){navigator.share({title:'موقعي الحالي',text:text,url:url}).catch(function(){});}else if(navigator.clipboard){navigator.clipboard.writeText(text).then(function(){notice('تم نسخ رابط موقعك.');}).catch(function(){window.open(url,'_blank');});}else window.open(url,'_blank');share.disabled=false;share.textContent='مشاركة موقعي الحالي';},function(){notice('تعذر تحديد موقعك. فعّل GPS واسمح بالوصول للموقع.');share.disabled=false;share.textContent='مشاركة موقعي الحالي';},{enableHighAccuracy:true,timeout:15000});});box.appendChild(share);p.appendChild(box);
+      var note=insightBox('إرشادات السلامة');['لا تبدأ الرحلة قبل التأكد من بيانات الطلب والراكب.','استخدم زر الطوارئ عند وجود خطر مباشر، ولا تحاول مواجهة أي شخص.','شارك موقعك مع شخص تثق به عند الحاجة.'].forEach(function(t){note.appendChild(node('div','cd-insight-row',t));});p.appendChild(note);addHomeButton();return;
+    }
+
+    if (which === 'documents') {
+      loadInsights('تنبيهات السيارة والمستندات',function(d){
+        var box=insightBox('حالة المستندات');var docs=d.documents||[],names={photo:'الصورة الشخصية',id_card:'البطاقة الشخصية',driver_license:'رخصة القيادة',car_license:'رخصة السيارة',car_front:'صورة السيارة الأمامية',car_back:'صورة السيارة الخلفية',car_interior:'صورة السيارة الداخلية',criminal_record:'الفيش الجنائي'};
+        var required=Object.keys(names);required.forEach(function(k){var exists=docs.some(function(x){return x.doc_type===k;}),row=node('div','cd-insight-row'),left=node('div');left.appendChild(node('b',null,names[k]));left.appendChild(node('small',null,exists?'تم رفع المستند':'لا يوجد مستند مرفوع'));row.appendChild(left);row.appendChild(node('span','cd-badge',exists?'مرفوع':'راجع الإدارة'));box.appendChild(row);});
+        var deadline=d.profile&&d.profile.criminal_record_deadline;if(deadline){var date=new Date(deadline),days=Math.ceil((date.getTime()-Date.now())/86400000),warn=insightBox('موعد انتهاء الفيش الجنائي');warn.appendChild(node('div','cd-insight-row',isNaN(days)?String(deadline):days<0?'انتهت الصلاحية منذ '+Math.abs(days)+' يوم':days<=30?'متبقي '+days+' يومًا — يُنصح بالتجديد':'متبقي '+days+' يومًا'));p.appendChild(warn);}else{box.appendChild(node('div','cd-insight-row','لا يوجد تاريخ انتهاء مسجل للفيش الجنائي.'));}
+        p.appendChild(box);var car=insightBox('بيانات السيارة');car.appendChild(node('div','cd-insight-row',(d.profile.car_model||'موديل غير مسجل')+' · '+(d.profile.car_plate||'لوحة غير مسجلة')));p.appendChild(car);p.appendChild(node('div','cd-wallet-note','حالة الرفع لا تعني أن المستند ساري أو معتمد؛ راجع الإدارة عند وجود مستند ناقص أو قرب انتهاء الصلاحية.'));addHomeButton();
+      });return;
+    }
+
+    if (which === 'achievements') {
+      loadInsights('المستويات والإنجازات',function(d){
+        var done=completedTrips(d),rated=done.filter(function(t){return t.rating!=null;}),avg=rated.length?rated.reduce(function(a,t){return a+Number(t.rating||0);},0)/rated.length:0,total=done.reduce(function(a,t){return a+Number(t.price_egp||0)-Number(t.commission_egp||0);},0);
+        var levels=[{n:'مبتدئ',min:0},{n:'نشط',min:10},{n:'محترف',min:50},{n:'نخبة',min:200}],level=levels[0];levels.forEach(function(x){if(done.length>=x.min)level=x;});
+        var box=insightBox('مستواك الحالي');box.appendChild(node('div','cd-badge',level.n));var grid=node('div','cd-insight-grid');insightStat(grid,'الرحلات المكتملة',done.length);insightStat(grid,'التقييم',rated.length?avg.toFixed(1)+'/5':'—');insightStat(grid,'صافي الأرباح',money(total)+' ج.م');insightStat(grid,'المسافة المسجلة',money(done.reduce(function(a,t){return a+Number(t.distance_km||0);},0))+' كم');box.appendChild(grid);p.appendChild(box);
+        var achievements=insightBox('إنجازاتك');[{name:'أول رحلة',ok:done.length>=1,desc:'إكمال أول رحلة بنجاح'},{name:'10 رحلات',ok:done.length>=10,desc:'إكمال عشر رحلات'},{name:'50 رحلة',ok:done.length>=50,desc:'إكمال خمسين رحلة'},{name:'تقييم مميز',ok:rated.length>=5&&avg>=4.7,desc:'5 تقييمات أو أكثر بمتوسط 4.7+'},{name:'100 كم',ok:done.reduce(function(a,t){return a+Number(t.distance_km||0);},0)>=100,desc:'قطع 100 كيلومتر في رحلات مكتملة'}].forEach(function(a){var row=node('div','cd-insight-row'),left=node('div');left.appendChild(node('b',null,a.name));left.appendChild(node('small',null,a.desc));row.appendChild(left);row.appendChild(node('span','cd-badge',a.ok?'مكتمل':'قيد التقدم'));achievements.appendChild(row);});p.appendChild(achievements);p.appendChild(node('div','cd-wallet-note','المستويات والشارات تحفيزية حاليًا ولا تغيّر العمولة أو المكافآت تلقائيًا.'));addHomeButton();
+      });return;
+    }
+
   }
 
   var observer = new MutationObserver(mount);
