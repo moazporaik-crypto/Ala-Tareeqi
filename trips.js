@@ -80,6 +80,7 @@ async function listTripCandidates(env, tripId) {
     "AND NOT EXISTS (SELECT 1 FROM trip_declines d WHERE d.trip_id = ? AND d.captain_id = cp.user_id)"
   ).bind(tripId).all();
   const pricing = await getPricing(env);
+  const commissionPct = await getCommission(env);
   return (rows.results || []).map(c => {
     const distance = haversineKm(Number(c.captain_lat), Number(c.captain_lng), pl, pg);
     const radius = Number(c.request_radius_km);
@@ -91,7 +92,8 @@ async function listTripCandidates(env, tripId) {
       id: c.user_id, full_name: c.full_name || "كابتن على طريقي",
       car_class: c.car_class, car_model: c.car_model || "", car_plate: c.car_plate || "غير متاح",
       rating_avg: c.rating_avg, pickup_distance_km: Math.round(distance * 10) / 10,
-      eta_minutes: Math.max(1, Math.round(distance * 3)), price_egp: price
+      eta_minutes: Math.max(1, Math.round(distance * 3)), price_egp: price,
+      commission_pct: commissionPct
     };
   }).filter(Boolean).sort((a,b) => a.pickup_distance_km - b.pickup_distance_km);
 }
@@ -170,7 +172,7 @@ async function dispatchPending(env) {
 async function tripFor(env, id, uid) {
   const t = await env.DB.prepare(
     "SELECT id, rider_id, captain_id, status, pickup_text, pickup_lat, pickup_lng, dest_text, dest_lat, dest_lng, " +
-    "car_type, price_egp, distance_km, duration_minutes, rating, dispatch_captain_id, dispatch_expires_at, rider_approved, captain_arrived_at, created_at, updated_at FROM trips WHERE id = ?"
+    "car_type, price_egp, distance_km, duration_minutes, rating, commission_pct, commission_egp, dispatch_captain_id, dispatch_expires_at, rider_approved, captain_arrived_at, created_at, updated_at FROM trips WHERE id = ?"
   ).bind(id).first();
 
   if (!t || (t.rider_id !== uid && t.captain_id !== uid)) return null;
@@ -196,6 +198,14 @@ async function tripFor(env, id, uid) {
     updated_at: t.updated_at,
     role: t.rider_id === uid ? "rider" : "captain",
   };
+  if (t.captain_id === uid) {
+    const gross = Number(t.price_egp || 0);
+    const commission = Number(t.commission_egp || 0);
+    out.gross_price_egp = gross;
+    out.commission_egp = commission;
+    out.net_price_egp = Math.max(0, Math.round((gross - commission) * 100) / 100);
+    out.payment_method = "cash";
+  }
 
   if (t.rider_id === uid && t.status === "requested" && t.dispatch_captain_id) {
     const candidate = await env.DB.prepare(
@@ -651,7 +661,7 @@ export async function handleTrips(request, env, url, h) {
       ).bind(uid).all();
 
       const sum = await env.DB.prepare(
-        "SELECT COUNT(*) AS completed, COALESCE(SUM(price_egp), 0) AS earnings, " +
+        "SELECT COUNT(*) AS completed, COALESCE(SUM(price_egp - COALESCE(commission_egp, 0)), 0) AS earnings, " +
         "ROUND(AVG(rating), 1) AS rating_avg, COUNT(rating) AS rating_count " +
         "FROM trips WHERE captain_id = ? AND status = 'completed'"
       ).bind(uid).first();
@@ -703,12 +713,20 @@ export async function handleTrips(request, env, url, h) {
         cp.location_updated_at && await env.DB.prepare(
           "SELECT CASE WHEN ? >= datetime('now', '-2 minutes') THEN 1 ELSE 0 END AS fresh"
         ).bind(cp.location_updated_at).first().then(x => !!(x && x.fresh));
+      const commissionPct = await getCommission(env);
       const list = (open.results || []).map((o) => {
+        const grossPrice = Number(o.price_egp || 0);
+        const commissionAmount = Math.round(grossPrice * commissionPct) / 100;
         const pickupDistance = hasFreshLocation && Number.isFinite(Number(o.pickup_lat)) && Number.isFinite(Number(o.pickup_lng))
           ? Math.round(haversineKm(Number(cp.captain_lat), Number(cp.captain_lng), Number(o.pickup_lat), Number(o.pickup_lng)) * 10) / 10
           : null;
         return {
           ...o,
+          gross_price_egp: grossPrice,
+          commission_pct: commissionPct,
+          commission_egp: commissionAmount,
+          net_price_egp: Math.max(0, Math.round((grossPrice - commissionAmount) * 100) / 100),
+          payment_method: "cash",
           pickup_distance_km: pickupDistance,
           minutes: o.duration_minutes || (o.distance_km ? Math.max(5, Math.round(o.distance_km * 2.4 + 3)) : null),
         };
@@ -801,6 +819,14 @@ export async function handleTrips(request, env, url, h) {
           "UPDATE trips SET status = 'completed', updated_at = datetime('now') " +
           "WHERE id = ? AND captain_id = ? AND status = 'ongoing'"
         ).bind(id, uid).run();
+        if (r.meta.changes) {
+          const receipt = await env.DB.prepare(
+            "SELECT rider_id, price_egp, commission_egp FROM trips WHERE id = ? AND captain_id = ?"
+          ).bind(id, uid).first();
+          if (receipt) {
+            await notify(env, receipt.rider_id, "وصلت إلى وجهتك", "انتهت الرحلة بنجاح. إجمالي الأجرة: " + Number(receipt.price_egp || 0).toFixed(2) + " جنيه.");
+          }
+        }
 
       // ===== التراجع ورد العمولة =====
 
