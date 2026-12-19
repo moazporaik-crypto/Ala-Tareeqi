@@ -61,6 +61,13 @@
     ".t-picker-map{height:34vh;min-height:190px;max-height:300px;border-radius:0 0 24px 24px;overflow:hidden;margin:-18px -18px 12px}" +
     ".t-picker-footer{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));}" +
     ".t-picker-footer .t-btn{margin-top:0}" +
+    ".t-payment-overlay{position:fixed;inset:0;z-index:10001;background:rgba(8,24,14,.62);display:flex;align-items:center;justify-content:center;padding:22px}" +
+    ".t-payment-dialog{width:min(430px,100%);background:#fff;color:#17251b;border-radius:26px;padding:28px 22px 22px;text-align:center;box-shadow:0 18px 60px #0005}" +
+    ".t-payment-icon{width:62px;height:62px;border-radius:50%;background:#e6f5eb;color:#087b35;font-size:36px;font-weight:900;line-height:62px;margin:0 auto 12px}" +
+    ".t-payment-title{font-size:21px;font-weight:900;margin-bottom:10px}" +
+    ".t-payment-amount{font-size:clamp(34px,9vw,46px);font-weight:900;color:#087b35;direction:ltr;margin:8px 0 10px}" +
+    ".t-payment-detail{font-size:19px;font-weight:800;line-height:1.7;margin-bottom:22px}" +
+    ".t-payment-ok{width:100%;border:0;border-radius:16px;background:var(--g);color:#fff;padding:15px;font:900 19px inherit;cursor:pointer}" +
     ".t-is-picker .t-top{display:none}.t-is-picker .t-body{padding:0 18px 18px}.t-is-picker .t-row{display:none}";
   document.head.appendChild(st);
 
@@ -201,10 +208,28 @@
       if (!timer) timer = setInterval(refresh, 4000);
     } else {
       stopPoll();
-      var done = el("button", "t-btn", "تمام");
-      done.type = "button";
-      done.onclick = closePanel;
-      b.appendChild(done);
+      if (t.status === "completed") {
+        var overlay = el("div", "t-payment-overlay");
+        var dialog = el("section", "t-payment-dialog");
+        dialog.setAttribute("role", "dialog");
+        dialog.setAttribute("aria-modal", "true");
+        var icon = el("div", "t-payment-icon", "✓");
+        var title = el("div", "t-payment-title", "تم إنهاء الرحلة بنجاح");
+        var amount = el("div", "t-payment-amount", Number(t.price_egp || 0).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2}) + " ج.م");
+        var detail = el("div", "t-payment-detail", "يرجى دفع المبلغ للسائق نقدًا");
+        var done = el("button", "t-payment-ok", "موافق");
+        done.type = "button";
+        done.onclick = closePanel;
+        dialog.appendChild(icon); dialog.appendChild(title); dialog.appendChild(amount); dialog.appendChild(detail); dialog.appendChild(done);
+        overlay.appendChild(dialog);
+        b.appendChild(overlay);
+        done.focus();
+      } else {
+        var done = el("button", "t-btn", "تمام");
+        done.type = "button";
+        done.onclick = closePanel;
+        b.appendChild(done);
+      }
     }
   }
 

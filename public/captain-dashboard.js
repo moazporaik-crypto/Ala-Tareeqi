@@ -228,7 +228,7 @@
                 if (endpoint === 'arrive') {
                   notice('وصلت لموقع الراكب. تم إرسال إشعار له، اضغط بدء الرحلة.');
                 } else {
-                  notice('وصلت إلى وجهتك. استلم من الراكب ' + money(trip.gross_price_egp || trip.price_egp) + ' نقدًا.');
+                  showCaptainCashModal(trip.gross_price_egp || trip.price_egp);
                 }
                 refresh();
               })
@@ -299,6 +299,24 @@
   function notice(s) {
     var n = document.getElementById('cd-notice');
     if (n) n.textContent = s || '';
+  }
+
+  function showCaptainCashModal(amount) {
+    var old = document.getElementById('cd-cash-modal');
+    if (old) old.remove();
+    var overlay = node('div');
+    overlay.id = 'cd-cash-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(8,24,14,.62);display:flex;align-items:center;justify-content:center;padding:22px;';
+    var dialog = node('section');
+    dialog.setAttribute('role','dialog'); dialog.setAttribute('aria-modal','true'); dialog.setAttribute('aria-labelledby','cd-cash-title');
+    dialog.style.cssText = 'width:min(430px,100%);background:#fff;border-radius:26px;padding:28px 22px 22px;text-align:center;box-shadow:0 18px 60px #0005;font-family:Cairo,Tahoma,sans-serif;color:#17251b;';
+    var icon = node('div',null,'✓'); icon.style.cssText='width:62px;height:62px;border-radius:50%;background:#e6f5eb;color:#087b35;font-size:42px;font-weight:900;line-height:62px;margin:0 auto 12px;';
+    var title = node('div',null,'تم إنهاء الرحلة بنجاح'); title.id='cd-cash-title'; title.style.cssText='font-size:22px;font-weight:900;margin-bottom:12px;';
+    var value = node('div',null,money(amount)); value.style.cssText='font-size:clamp(32px,9vw,46px);font-weight:900;color:#087b35;direction:ltr;margin:8px 0 10px;';
+    var detail = node('div',null,'استلم من الراكب المبلغ نقدًا'); detail.style.cssText='font-size:19px;font-weight:800;line-height:1.7;margin-bottom:22px;';
+    var ok = node('button',null,'موافق'); ok.type='button'; ok.style.cssText='width:100%;border:0;border-radius:16px;background:#087b35;color:#fff;padding:15px;font:900 19px Cairo,Tahoma,sans-serif;';
+    ok.addEventListener('click',function(){overlay.remove();});
+    dialog.appendChild(icon);dialog.appendChild(title);dialog.appendChild(value);dialog.appendChild(detail);dialog.appendChild(ok);overlay.appendChild(dialog);document.body.appendChild(overlay);ok.focus();
   }
 
   function refresh() {
@@ -419,7 +437,7 @@
 
         api('/api/captain/trips/' + encodeURIComponent(t.id) + '/' + act, 'POST', {})
           .then(function () {
-            if (act === 'complete') notice('تم إنهاء الرحلة. استلم من الراكب ' + money(t.gross_price_egp || t.price_egp) + ' نقدًا.');
+            if (act === 'complete') showCaptainCashModal(t.gross_price_egp || t.price_egp);
             return refresh();
           })
           .catch(function (e) {
