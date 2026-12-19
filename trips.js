@@ -3,6 +3,7 @@
 import { getVapid, validEndpoint } from "./push.js";
 import { CLASSES, getPricing, getCommission, notify } from "./settings.js";
 import { handleManage } from "./manage.js";
+import { handleRiderFeatures } from "./rider-features.js";
 
 const AREA = { latMin: 30.7, latMax: 31.4, lngMin: 29.4, lngMax: 30.2 };
 const MAX_KM = 60;
@@ -273,7 +274,7 @@ export async function handleTrips(request, env, url, h) {
     pathname === "/api/nearby-captains" ||
     pathname === "/api/captain/location" ||
     pathname === "/api/captain/wallet" ||
-    pathname === "/api/rider/wallet" || pathname === "/api/rider/wallet/topups" ||
+    pathname === "/api/rider/wallet" || pathname === "/api/rider/wallet/topups" || pathname.startsWith("/api/rider/") ||
     pathname === "/api/captain/notifications" || pathname === "/api/captain/support" || pathname === "/api/captain/documents" || pathname === "/api/captain/insights" || pathname === "/api/captain/sos" || pathname === "/api/captain/hotspots" || pathname === "/api/captain/document-expiry" ||
     pathname.startsWith("/api/captain/withdrawals") ||
     pathname.startsWith("/api/push/") ||
@@ -285,6 +286,11 @@ export async function handleTrips(request, env, url, h) {
   if (!uid) return fail(401, "سجّل دخول الأول.");
 
   let m;
+
+  if (pathname.startsWith("/api/rider/")) {
+    const riderFeature = await handleRiderFeatures(request, env, url, h, uid);
+    if (riderFeature) return riderFeature;
+  }
 
   if (pathname.startsWith("/api/manage/")) {
     return handleManage(request, env, url, h, uid);
