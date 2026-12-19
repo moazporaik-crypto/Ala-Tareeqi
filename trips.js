@@ -20,7 +20,7 @@ function haversineKm(a, b, c, d) {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-function quote(pl, pg, dl, dg, pricing) {
+async function quote(pl, pg, dl, dg, pricing) {
   if (![pl, pg, dl, dg].every(Number.isFinite)) {
     return { error: "حدد مكان الانطلاق والوجهة على الخريطة." };
   }
@@ -31,7 +31,19 @@ function quote(pl, pg, dl, dg, pricing) {
   const straight = haversineKm(pl, pg, dl, dg);
   if (straight < 0.3) return { error: "المسافة قريبة أوي، اختار وجهة أبعد." };
 
-  const km = Math.round(straight * 1.3 * 10) / 10;
+  let km = Math.round(straight * 1.3 * 10) / 10;
+  let routeMinutes = null;
+  try {
+    const routeUrl = "https://router.project-osrm.org/route/v1/driving/" + pg + "," + pl + ";" + dg + "," + dl + "?overview=false";
+    const routeRes = await fetch(routeUrl, { headers: { "User-Agent": "AlaTareeqi/1.0" } });
+    if (routeRes.ok) {
+      const routeData = await routeRes.json();
+      if (routeData && routeData.code === "Ok" && routeData.routes && routeData.routes[0]) {
+        km = Math.round((routeData.routes[0].distance / 1000) * 10) / 10;
+        routeMinutes = Math.max(1, Math.round(routeData.routes[0].duration / 60));
+      }
+    }
+  } catch (_) { /* fallback to estimated road distance when the public router is unavailable */ }
   if (km > MAX_KM) return { error: "المسافة أكبر من الحد المسموح (60 كم)." };
 
   const prices = {};
@@ -42,7 +54,7 @@ function quote(pl, pg, dl, dg, pricing) {
 
   return {
     distance_km: km,
-    minutes: Math.max(5, Math.round(km * 2.4 + 3)),
+    minutes: routeMinutes || Math.max(5, Math.round(km * 2.4 + 3)),
     prices
   };
 }
@@ -100,12 +112,11 @@ async function dispatchNext(env, tripId) {
     const km = Number(trip.distance_km || 0);
     const price = Math.max(Math.round(rate.min), Math.round((rate.base + km * rate.km) / 5) * 5);
     const result = await env.DB.prepare(
-      "UPDATE trips SET dispatch_captain_id = ?, dispatch_expires_at = datetime('now', '+30 seconds'), " +
+      "UPDATE trips SET dispatch_captain_id = ?, dispatch_expires_at = datetime('now', '+30 seconds'), rider_approved = 0, " +
       "car_type = ?, price_egp = ?, updated_at = datetime('now') " +
       "WHERE id = ? AND status = 'requested' AND (dispatch_captain_id IS NULL OR dispatch_expires_at <= datetime('now'))"
     ).bind(c.user_id, c.car_class, price, tripId).run();
     if (result.meta && result.meta.changes) {
-      await notify(env, c.user_id, "طلب رحلة جديد", "يوجد طلب رحلة قريب من موقعك. افتح لوحة الكابتن لمراجعته.");
       return c.user_id;
     }
   }
@@ -123,7 +134,7 @@ async function dispatchPending(env) {
 async function tripFor(env, id, uid) {
   const t = await env.DB.prepare(
     "SELECT id, rider_id, captain_id, status, pickup_text, pickup_lat, pickup_lng, dest_text, dest_lat, dest_lng, " +
-    "car_type, price_egp, distance_km, rating, dispatch_captain_id, dispatch_expires_at, created_at, updated_at FROM trips WHERE id = ?"
+    "car_type, price_egp, distance_km, duration_minutes, rating, dispatch_captain_id, dispatch_expires_at, rider_approved, captain_arrived_at, created_at, updated_at FROM trips WHERE id = ?"
   ).bind(id).first();
 
   if (!t || (t.rider_id !== uid && t.captain_id !== uid)) return null;
@@ -140,15 +151,31 @@ async function tripFor(env, id, uid) {
     car_type: t.car_type,
     price_egp: t.price_egp,
     dispatching: t.status === "requested" && !!t.dispatch_captain_id,
+    rider_approved: !!t.rider_approved,
+    captain_arrived: !!t.captain_arrived_at,
     distance_km: t.distance_km,
     rating: t.rating,
-    minutes: t.distance_km ? Math.max(5, Math.round(t.distance_km * 2.4 + 3)) : null,
+    minutes: t.duration_minutes || (t.distance_km ? Math.max(5, Math.round(t.distance_km * 2.4 + 3)) : null),
     created_at: t.created_at,
     updated_at: t.updated_at,
     role: t.rider_id === uid ? "rider" : "captain",
   };
 
+  if (t.rider_id === uid && t.status === "requested" && t.dispatch_captain_id) {
+    const candidate = await env.DB.prepare(
+      "SELECT u.full_name, cp.car_model, cp.car_plate, cp.car_class, " +
+      "(SELECT ROUND(AVG(r.rating),1) FROM trips r WHERE r.captain_id = u.id AND r.rating IS NOT NULL) AS rating_avg, " +
+      "cp.captain_lat, cp.captain_lng FROM users u JOIN captain_profiles cp ON cp.user_id = u.id WHERE u.id = ?"
+    ).bind(t.dispatch_captain_id).first();
+    if (candidate) out.candidate = candidate;
+  }
+
   if (t.captain_id && ["accepted", "ongoing", "completed"].includes(t.status)) {
+    const loc = await env.DB.prepare(
+      "SELECT captain_lat, captain_lng, location_updated_at FROM captain_profiles WHERE user_id = ?"
+    ).bind(t.captain_id).first();
+    if (loc) out.captain_location = loc;
+
     if (t.rider_id === uid) {
       out.captain = await env.DB.prepare(
         "SELECT u.full_name, u.phone, cp.car_model, cp.car_plate, " +
@@ -160,12 +187,6 @@ async function tripFor(env, id, uid) {
       out.rider = await env.DB.prepare(
         "SELECT full_name, phone FROM users WHERE id = ?"
       ).bind(t.rider_id).first();
-      const live = await env.DB.prepare(
-        "SELECT captain_lat AS lat, captain_lng AS lng, location_updated_at FROM captain_profiles WHERE user_id = ?"
-      ).bind(t.captain_id).first();
-      if (live && live.lat !== null && live.lng !== null) {
-        out.captain_location = { lat: Number(live.lat), lng: Number(live.lng), updated_at: live.location_updated_at };
-      }
     }
   }
 
@@ -338,7 +359,7 @@ export async function handleTrips(request, env, url, h) {
 
   if (method === "GET" && pathname === "/api/quote") {
     const sp = url.searchParams;
-    const q = quote(
+    const q = await quote(
       num(sp.get("plat")),
       num(sp.get("plng")),
       num(sp.get("dlat")),
@@ -380,7 +401,7 @@ export async function handleTrips(request, env, url, h) {
     const dl = num(b.dest_lat);
     const dg = num(b.dest_lng);
 
-    const q = quote(pl, pg, dl, dg, await getPricing(env));
+    const q = await quote(pl, pg, dl, dg, await getPricing(env));
     if (q.error) return fail(400, q.error);
 
     const km = q.distance_km;
@@ -388,15 +409,41 @@ export async function handleTrips(request, env, url, h) {
     // قيمة مبدئية مؤقتة؛ يتم استبدال الفئة والسعر فور اختيار أقرب كابتن فعلي.
     const initialPrice = q.prices.economy;
     const r = await env.DB.prepare(
-      "INSERT INTO trips (id, rider_id, pickup_text, pickup_lat, pickup_lng, dest_text, dest_lat, dest_lng, car_type, price_egp, distance_km) " +
-      "SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'economy', ?, ? " +
+      "INSERT INTO trips (id, rider_id, pickup_text, pickup_lat, pickup_lng, dest_text, dest_lat, dest_lng, car_type, price_egp, distance_km, duration_minutes) " +
+      "SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'economy', ?, ?, ? " +
       "WHERE NOT EXISTS (SELECT 1 FROM trips WHERE rider_id = ? AND status IN " + ACTIVE_RIDER + ")"
-    ).bind(id, uid, pickup, pl, pg, dest, dl, dg, initialPrice, km, uid).run();
+    ).bind(id, uid, pickup, pl, pg, dest, dl, dg, initialPrice, km, q.minutes, uid).run();
 
     if (!r.meta.changes) return fail(409, "عندك رحلة شغالة بالفعل.");
     await dispatchNext(env, id);
 
     return json({ trip: await tripFor(env, id, uid) }, 201);
+  }
+
+  if (method === "POST" &&
+    (m = pathname.match(new RegExp("^/api/trips/(" + ID + ")/candidate$")))) {
+    const b = await readJson(request);
+    const decision = String(b && b.decision || "");
+    const trip = await env.DB.prepare(
+      "SELECT id, rider_id, status, dispatch_captain_id, dispatch_expires_at FROM trips WHERE id = ?"
+    ).bind(m[1]).first();
+    if (!trip || trip.rider_id !== uid) return fail(404, "الطلب غير موجود.");
+    if (trip.status !== "requested" || !trip.dispatch_captain_id) return fail(409, "مفيش كابتن معروض للموافقة حاليًا.");
+    if (decision === "approve") {
+      const r = await env.DB.prepare(
+        "UPDATE trips SET rider_approved = 1, updated_at = datetime('now') WHERE id = ? AND rider_id = ? AND status = 'requested' AND dispatch_captain_id = ? AND dispatch_expires_at > datetime('now')"
+      ).bind(m[1], uid, trip.dispatch_captain_id).run();
+      if (!r.meta.changes) return fail(409, "انتهت مهلة عرض الكابتن، بندور على غيره.");
+      await notify(env, trip.dispatch_captain_id, "الراكب وافق على طلبك", "الراكب وافق على عرض الرحلة. افتح لوحة الكابتن لقبولها.");
+      return json({ trip: await tripFor(env, m[1], uid) });
+    }
+    if (decision === "reject") {
+      await env.DB.prepare("INSERT OR IGNORE INTO trip_declines (trip_id, captain_id) VALUES (?, ?)").bind(m[1], trip.dispatch_captain_id).run();
+      await env.DB.prepare("UPDATE trips SET dispatch_captain_id = NULL, dispatch_expires_at = NULL, rider_approved = 0 WHERE id = ? AND rider_id = ? AND status = 'requested'").bind(m[1], uid).run();
+      await dispatchNext(env, m[1]);
+      return json({ trip: await tripFor(env, m[1], uid) });
+    }
+    return fail(400, "اختار موافقة أو رفض.");
   }
 
   if (method === "POST" &&
@@ -569,7 +616,6 @@ export async function handleTrips(request, env, url, h) {
           open: [],
           online,
           rating: rat,
-          captain_location: cp.captain_lat !== null && cp.captain_lng !== null ? { lat:Number(cp.captain_lat), lng:Number(cp.captain_lng), updated_at:cp.location_updated_at } : null,
           request_radius_km: Number.isFinite(Number(cp.request_radius_km)) ? Number(cp.request_radius_km) : 5
         });
       }
@@ -580,11 +626,11 @@ export async function handleTrips(request, env, url, h) {
 
       const open = await env.DB.prepare(
         "SELECT t.id, t.pickup_text, t.pickup_lat, t.pickup_lng, t.dest_text, t.dest_lat, t.dest_lng, " +
-        "t.car_type, t.price_egp, t.distance_km, t.created_at, " +
+        "t.car_type, t.price_egp, t.distance_km, t.duration_minutes, t.created_at, " +
         "substr(u.full_name, 1, instr(u.full_name || ' ', ' ') - 1) AS rider_first " +
         "FROM trips t JOIN users u ON u.id = t.rider_id " +
         "WHERE t.status = 'requested' AND t.rider_id <> ? AND t.car_type = ? " +
-        "AND t.dispatch_captain_id = ? AND t.dispatch_expires_at > datetime('now') " +
+        "AND t.dispatch_captain_id = ? AND t.dispatch_expires_at > datetime('now') AND t.rider_approved = 1 " +
         "AND t.created_at > datetime('now', '-30 minutes') " +
         "ORDER BY t.created_at ASC LIMIT 20"
       ).bind(uid, cp.car_class, uid).all();
@@ -601,13 +647,12 @@ export async function handleTrips(request, env, url, h) {
         return {
           ...o,
           pickup_distance_km: pickupDistance,
-          minutes: o.distance_km ? Math.max(5, Math.round(o.distance_km * 2.4 + 3)) : null,
+          minutes: o.duration_minutes || (o.distance_km ? Math.max(5, Math.round(o.distance_km * 2.4 + 3)) : null),
         };
       }).filter(o => radius === 0 || (o.pickup_distance_km !== null && o.pickup_distance_km <= radius));
 
       return json({
         active: null,
-        captain_location: cp.captain_lat !== null && cp.captain_lng !== null ? { lat:Number(cp.captain_lat), lng:Number(cp.captain_lng), updated_at:cp.location_updated_at } : null,
         open: list,
         online,
         rating: rat,
@@ -618,7 +663,7 @@ export async function handleTrips(request, env, url, h) {
     }
 
     if (method === "POST" &&
-      (m = pathname.match(new RegExp("^/api/captain/trips/(" + ID + ")/(accept|start|complete|release|decline)$")))) {
+      (m = pathname.match(new RegExp("^/api/captain/trips/(" + ID + ")/(accept|arrive|start|complete|release|decline)$")))) {
       const id = m[1];
       let r;
 
@@ -649,7 +694,7 @@ export async function handleTrips(request, env, url, h) {
             "commission_pct = ?, commission_egp = ROUND(price_egp * ? / 100.0, 2), " +
             "updated_at = datetime('now') " +
             "WHERE id = ? AND status = 'requested' AND captain_id IS NULL " +
-            "AND dispatch_captain_id = ? AND dispatch_expires_at > datetime('now') " +
+            "AND dispatch_captain_id = ? AND dispatch_expires_at > datetime('now') AND rider_approved = 1 " +
             "AND rider_id <> ? AND car_type = ? " +
             "AND created_at > datetime('now', '-30 minutes') " +
             "AND NOT EXISTS (SELECT 1 FROM trips WHERE captain_id = ? AND status IN ('accepted','ongoing'))"
@@ -667,12 +712,23 @@ export async function handleTrips(request, env, url, h) {
 
         r = res[0];
 
+      // ===== تأكيد وصول الكابتن للراكب =====
+
+      } else if (m[2] === "arrive") {
+        r = await env.DB.prepare(
+          "UPDATE trips SET captain_arrived_at = datetime('now'), updated_at = datetime('now') WHERE id = ? AND captain_id = ? AND status = 'accepted' AND captain_arrived_at IS NULL"
+        ).bind(id, uid).run();
+        if (r.meta.changes) {
+          const rider = await env.DB.prepare("SELECT rider_id FROM trips WHERE id = ?").bind(id).first();
+          if (rider) await notify(env, rider.rider_id, "الكابتن وصل لمكانك", "الكابتن وصل لنقطة الانطلاق. اتجه لمقابلته.");
+        }
+
       // ===== بدء الرحلة =====
 
       } else if (m[2] === "start") {
         r = await env.DB.prepare(
           "UPDATE trips SET status = 'ongoing', updated_at = datetime('now') " +
-          "WHERE id = ? AND captain_id = ? AND status = 'accepted'"
+          "WHERE id = ? AND captain_id = ? AND status = 'accepted' AND captain_arrived_at IS NOT NULL"
         ).bind(id, uid).run();
 
       // ===== إنهاء الرحلة دون خصم جديد =====
