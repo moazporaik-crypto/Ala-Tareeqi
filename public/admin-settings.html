@@ -64,6 +64,7 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
       <button class="tab" role="tab" data-t="pricing" aria-selected="true">العمولة والتسعير</button>
       <button class="tab" role="tab" data-t="captains" aria-selected="false">الكباتن والمحافظ</button>
       <button class="tab" role="tab" data-t="withdrawals" aria-selected="false">طلبات السحب</button>
+      <button class="tab" role="tab" data-t="support" aria-selected="false">بيانات الدعم</button>
     </div>
 
     <section id="t-pricing">
@@ -76,6 +77,17 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
       <p class="err" id="se" role="alert"></p>
       <p class="ok" id="so" role="status"></p>
       <button class="btn" id="save" type="button">حفظ</button>
+    </section>
+
+    <section id="t-support" hidden>
+      <h3 class="sec">بيانات التواصل مع الدعم</h3>
+      <p class="hint">البيانات دي هتظهر للكابتن في صفحة الدعم والمساعدة.</p>
+      <label>رقم الهاتف<input id="sp-phone" inputmode="tel" placeholder="مثال: 03xxxxxxxx"></label>
+      <label>رقم واتساب الدولي<input id="sp-wa" inputmode="tel" placeholder="مثال: 2010xxxxxxxx"></label>
+      <label>البريد الإلكتروني<input id="sp-email" type="email" placeholder="support@example.com"></label>
+      <label>رسالة ترحيب<input id="sp-message" maxlength="240" placeholder="فريق الدعم جاهز لمساعدتك"></label>
+      <p class="err" id="spe" role="alert"></p><p class="ok" id="spo" role="status"></p>
+      <button class="btn" id="sp-save" type="button">حفظ بيانات الدعم</button>
     </section>
 
     <section id="t-withdrawals" hidden><h3 class="sec">طلبات سحب الأرباح</h3><p class="hint">الموافقة تخصم المبلغ من محفظة الكابتن مرة واحدة، والرفض يحرر المبلغ المحجوز.</p><p class="err" id="we" role="alert"></p><div id="wlist"></div></section>
@@ -138,11 +150,25 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
   document.querySelectorAll(".tab").forEach(function (t) {
     t.addEventListener("click", function () {
       document.querySelectorAll(".tab").forEach(function (x) { x.setAttribute("aria-selected", String(x === t)); });
-      $("t-pricing").hidden = t.dataset.t !== "pricing";
-      $("t-captains").hidden = t.dataset.t !== "captains";
-      $("t-withdrawals").hidden = t.dataset.t !== "withdrawals";
+      ["pricing","captains","withdrawals","support"].forEach(function(k){ $("t-"+k).hidden = t.dataset.t !== k; });
       if (t.dataset.t === "withdrawals") loadWithdrawals();
+      if (t.dataset.t === "support") loadSupport();
     });
+  });
+
+  // ===== إعداد بيانات الدعم =====
+  function loadSupport() {
+    api("/api/manage/support").then(function(d){
+      $("sp-phone").value=d.phone||""; $("sp-wa").value=d.whatsapp||"";
+      $("sp-email").value=d.email||""; $("sp-message").value=d.message||"";
+      $("spe").textContent=""; $("spo").textContent="";
+    }).catch(function(e){$("spe").textContent=e.message;});
+  }
+  $("sp-save").addEventListener("click",function(){
+    $("spe").textContent=""; $("spo").textContent="";
+    api("/api/manage/support","POST",{phone:$("sp-phone").value.trim(),whatsapp:$("sp-wa").value.trim(),email:$("sp-email").value.trim(),message:$("sp-message").value.trim()})
+      .then(function(){$("spo").textContent="تم حفظ بيانات الدعم.";})
+      .catch(function(e){$("spe").textContent=e.message;});
   });
 
   // ===== العمولة والتسعير =====
@@ -297,8 +323,9 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
 
     // حركة محفظة
     box.appendChild(el("h3", "sec", "تسجيل حركة في المحفظة"));
+    box.appendChild(el("p", "hint", "الإدارة وحدها تحدد قيمة الكاش باك والمكافآت وتسجلها يدويًا للكابتن؛ لا توجد نسبة تلقائية."));
     var kind = el("select");
-    [["payment", "دفعة مستلمة من الكابتن (بتزوّد الرصيد)"], ["bonus", "مكافأة (بتزوّد الرصيد)"], ["adjustment", "تعديل يدوي (موجب أو سالب)"]].forEach(function (k) { var o = el("option", null, k[1]); o.value = k[0]; kind.appendChild(o); });
+    [["payment", "دفعة مستلمة من الكابتن (بتزوّد الرصيد)"], ["bonus", "كاش باك / مكافأة من الإدارة (بتزوّد الرصيد)"], ["adjustment", "تعديل يدوي (موجب أو سالب)"]].forEach(function (k) { var o = el("option", null, k[1]); o.value = k[0]; kind.appendChild(o); });
     var amt = el("input"); amt.inputMode = "decimal"; amt.placeholder = "المبلغ بالجنيه"; amt.setAttribute("aria-label", "المبلغ");
     var note = el("input"); note.placeholder = "ملاحظة (اختياري)"; note.maxLength = 120; note.setAttribute("aria-label", "ملاحظة");
     var er2 = el("p", "err"), ok2 = el("p", "ok");

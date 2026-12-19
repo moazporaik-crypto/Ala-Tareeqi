@@ -287,6 +287,19 @@
   #cap .cd-wallet-title-icon{width:21px;height:21px;min-width:21px}
   @media(max-width:390px){#cap .cd-wallet-balance-icon{left:16px;width:30px;height:30px;min-width:30px}}
   @media(max-width:340px){#cap .cd-wallet-balance-icon{left:12px;width:26px;height:26px;min-width:26px}}
+  
+  #cap .cd-account-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+  #cap .cd-account-card{border:1px solid #dce7df;border-radius:16px;background:#fff;padding:16px 12px;text-align:right;color:#17351f;font:800 15px Cairo;min-height:88px;box-shadow:0 3px 12px #1231}
+  #cap .cd-account-card small{display:block;color:#65756a;font-size:12px;font-weight:500;margin-top:5px}
+  #cap .cd-profile-list,#cap .cd-notification-list{padding:12px}
+  #cap .cd-profile-row{display:flex;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid #e4ece6}
+  #cap .cd-profile-row span{color:#65756a}
+  #cap .cd-notification{background:#fff;border:1px solid #dce7df;border-radius:14px;padding:13px;margin-bottom:9px}
+  #cap .cd-notification b{display:block;color:#075d27}
+  #cap .cd-notification small{display:block;color:#68766c;margin-top:5px}
+  #cap .cd-sub-action{width:100%;border:1px solid #08752b;border-radius:14px;background:#fff;color:#075d27;padding:12px;font:800 15px Cairo;margin:8px 0}
+  #cap .cd-sub-action.primary{background:#08752b;color:#fff}
+
   `;
   document.head.appendChild(style);
 
@@ -440,8 +453,7 @@
     document.getElementById('cd-radius-select').addEventListener('change', saveRadius);
 
     document.getElementById('cd-account').addEventListener('click', function () {
-      var b = document.getElementById('c-menu');
-      if (b) b.click();
+      panel('account');
     });
 
     document.getElementById('cd-help').addEventListener('click', function () {
@@ -884,7 +896,7 @@
         var topup = node('button', 'cd-wallet-action', 'شحن المحفظة');
         topup.insertBefore(walletIcon('plus'), topup.firstChild);
         topup.type = 'button';
-        topup.addEventListener('click', function () { alert('شحن محفظة الكابتن غير متاح إلكترونياً حالياً.'); });
+        topup.addEventListener('click', function () { panel('support'); notice('الشحن الإلكتروني غير مفعّل حالياً. تواصل مع الإدارة لتسجيل دفعة في محفظتك.'); });
         actions.appendChild(withdraw); actions.appendChild(topup); wrap.appendChild(actions);
 
         var earn = node('div', 'cd-wallet-earn');
@@ -948,14 +960,100 @@
       return;
     }
 
-    var messages = {
-      profile: 'حسابك معتمد. إدارة بيانات السيارة والمستندات متاحة من شاشة الحساب الأصلية.',
-      support: 'الدعم: لم يُضف رقم أو قناة تواصل إلى إعدادات هذا الإصدار بعد.',
-      notifications: 'الإشعارات: يتم تحديث طلبات الرحلات تلقائياً أثناء اتصالك.'
-    };
+    if (which === 'account') {
+      addPageHead('حسابي');
+      var grid = node('div','cd-account-grid');
+      [
+        ['البيانات الشخصية','بياناتك ومعلومات السيارة','personal'],
+        ['الأداء والتقييم','ملخص الرحلات والتقييمات','performance'],
+        ['الإشعارات','رسائل وتنبيهات الحساب','notifications'],
+        ['الدعم والمساعدة','تواصل مع فريق على طريقي','support']
+      ].forEach(function(item){
+        var b=node('button','cd-account-card'); b.type='button';
+        b.appendChild(node('span',null,item[0])); b.appendChild(node('small',null,item[1]));
+        b.addEventListener('click',function(){panel(item[2]);}); grid.appendChild(b);
+      });
+      p.appendChild(grid);
+      var switchBtn=node('button','cd-sub-action primary','تغيير نوع الحساب · العودة لوضع الراكب');
+      switchBtn.type='button'; switchBtn.addEventListener('click',function(){var b=document.getElementById('c-rider');if(b)b.click();});
+      p.appendChild(switchBtn);
+      var menuBtn=node('button','cd-sub-action','إعدادات الحساب وتسجيل الخروج');
+      menuBtn.type='button'; menuBtn.addEventListener('click',function(){var b=document.getElementById('c-menu');if(b)b.click();});
+      p.appendChild(menuBtn);
+      return;
+    }
 
-    addPageHead(which === 'support' ? 'الدعم' : which === 'notifications' ? 'الإشعارات' : 'حسابي');
-    p.appendChild(node('div', 'cd-empty', messages[which] || ''));
+    if (which === 'personal') {
+      addPageHead('البيانات الشخصية');
+      p.appendChild(node('div','cd-empty','جاري تحميل بياناتك...'));
+      Promise.all([api('/api/me'),api('/api/captain/documents')]).then(function(res){
+        p.innerHTML=''; addPageHead('البيانات الشخصية');
+        var u=res[0].user||{}, c=res[0].captain||{}, docs=res[1].documents||[];
+        var list=node('div','cd-profile-list');
+        function row(label,value){var r=node('div','cd-profile-row');r.appendChild(node('span',null,label));r.appendChild(node('b',null,value||'غير مسجل'));list.appendChild(r);}
+        row('الاسم',u.full_name); row('رقم الهاتف',u.phone); row('اسم المستخدم',u.username);
+        row('رقم الكابتن',c.captain_no ? '#'+c.captain_no : 'لم يُخصص بعد');
+        row('موديل السيارة',c.car_model); row('رقم اللوحة',c.car_plate);
+        row('فئة السيارة',({economy:'اقتصادي',vip:'VIP',family:'عائلي',scooter:'سكوتر'})[c.car_class]||c.car_class);
+        row('حالة الحساب',({approved:'معتمد',pending:'قيد المراجعة',rejected:'مرفوض'})[c.status]||'غير محدد');
+        row('حالة المستندات',docs.length+' مستند مرفوع');
+        var names={photo:'الصورة الشخصية',id_card:'البطاقة الشخصية',driver_license:'رخصة القيادة',car_license:'رخصة السيارة',car_front:'صورة السيارة الأمامية',car_back:'صورة السيارة الخلفية',car_interior:'صورة داخل السيارة',criminal_record:'الفيش الجنائي'};
+        docs.forEach(function(d){row(names[d.doc_type]||d.doc_type,'مرفوع');});
+        p.appendChild(list);
+        var back=node('button','cd-sub-action primary','العودة للصفحة الرئيسية');back.type='button';back.addEventListener('click',function(){panel('home');window.scrollTo(0,0);});p.appendChild(back);
+        var rider=node('button','cd-sub-action','العودة لوضع الراكب');rider.type='button';rider.addEventListener('click',function(){var b=document.getElementById('c-rider');if(b)b.click();});p.appendChild(rider);
+      }).catch(function(e){p.innerHTML='';addPageHead('البيانات الشخصية');p.appendChild(node('div','cd-empty','تعذر تحميل البيانات: '+e.message));});
+      return;
+    }
+
+    if (which === 'notifications') {
+      addPageHead('الإشعارات');
+      p.appendChild(node('div','cd-empty','جاري تحميل الإشعارات...'));
+      api('/api/captain/notifications').then(function(d){
+        p.innerHTML='';addPageHead('الإشعارات');
+        var list=node('div','cd-notification-list'), arr=d.notifications||[];
+        if(!arr.length) list.appendChild(node('div','cd-empty','لا توجد إشعارات حتى الآن.'));
+        arr.forEach(function(n){var card=node('article','cd-notification');card.appendChild(node('b',null,n.title||'إشعار'));card.appendChild(node('div',null,n.body||''));card.appendChild(node('small',null,n.created_at||''));list.appendChild(card);});
+        p.appendChild(list);
+      }).catch(function(e){p.innerHTML='';addPageHead('الإشعارات');p.appendChild(node('div','cd-empty','تعذر تحميل الإشعارات: '+e.message));});
+      return;
+    }
+
+    if (which === 'support') {
+      addPageHead('الدعم والمساعدة');
+      p.appendChild(node('div','cd-empty','جاري تحميل بيانات الدعم...'));
+      api('/api/captain/support').then(function(d){
+        p.innerHTML='';addPageHead('الدعم والمساعدة');
+        var box=node('div','cd-profile-list');
+        box.appendChild(node('p',null,d.message||'فريق دعم على طريقي جاهز لمساعدتك.'));
+        if(d.phone){var tel=node('a','cd-sub-action','اتصال بالدعم · '+d.phone);tel.href='tel:'+d.phone;box.appendChild(tel);}
+        if(d.whatsapp){var wa=node('a','cd-sub-action primary','التواصل عبر واتساب');wa.href='https://wa.me/'+String(d.whatsapp).replace(/[^0-9]/g,'');wa.target='_blank';wa.rel='noopener';box.appendChild(wa);}
+        if(d.email){var em=node('a','cd-sub-action','البريد الإلكتروني · '+d.email);em.href='mailto:'+d.email;box.appendChild(em);}
+        if(!d.phone&&!d.whatsapp&&!d.email) box.appendChild(node('div','cd-empty','لم تضف الإدارة بيانات التواصل بعد.'));
+        p.appendChild(box);
+        var back=node('button','cd-sub-action','العودة للصفحة الرئيسية');back.type='button';back.addEventListener('click',function(){panel('home');});p.appendChild(back);
+      }).catch(function(e){p.innerHTML='';addPageHead('الدعم والمساعدة');p.appendChild(node('div','cd-empty',e.message));});
+      return;
+    }
+
+    if (which === 'performance') {
+      addPageHead('الأداء والتقييم');
+      p.appendChild(node('div','cd-empty','جاري تحميل ملخص الأداء...'));
+      Promise.all([api('/api/captain/wallet'),api('/api/captain/trips/history')]).then(function(res){
+        p.innerHTML='';addPageHead('الأداء والتقييم');
+        var sum=res[0].summary||{}, hist=res[1].summary||{}, box=node('div','cd-profile-list');
+        function row(label,value){var r=node('div','cd-profile-row');r.appendChild(node('span',null,label));r.appendChild(node('b',null,value));box.appendChild(r);}
+        row('الرحلات المكتملة',String(sum.completed_trips||hist.completed||0));
+        row('متوسط التقييم',hist.rating_avg==null?'لا يوجد تقييم':String(hist.rating_avg)+' / 5');
+        row('عدد التقييمات',String(hist.rating_count||0));
+        row('أرباح اليوم',money(sum.today_earnings||0)+' ج.م');
+        row('أرباح الأسبوع',money(sum.week_earnings||0)+' ج.م');
+        row('صافي الأرباح',money(sum.net_earnings||0)+' ج.م');
+        p.appendChild(box);
+        var back=node('button','cd-sub-action','العودة للصفحة الرئيسية');back.type='button';back.addEventListener('click',function(){panel('home');});p.appendChild(back);
+      }).catch(function(e){p.innerHTML='';addPageHead('الأداء والتقييم');p.appendChild(node('div','cd-empty',e.message));});
+      return;
+    }
   }
 
   var observer = new MutationObserver(mount);
