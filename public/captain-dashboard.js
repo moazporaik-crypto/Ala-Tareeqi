@@ -52,6 +52,26 @@
     }) + ' ج.م';
   }
 
+  function distanceMeters(lat1, lng1, lat2, lng2) {
+    var rad = function (v) { return v * Math.PI / 180; };
+    var dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(rad(lat1)) * Math.cos(rad(lat2)) *
+      Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function openNavigation(lat, lng) {
+    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) {
+      notice('إحداثيات الوجهة غير متاحة.');
+      return;
+    }
+    var url = 'https://www.google.com/maps/dir/?api=1&destination=' +
+      encodeURIComponent(Number(lat) + ',' + Number(lng)) +
+      '&travelmode=driving';
+    window.location.href = url;
+  }
+
   function node(tag, cls, txt) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -190,9 +210,30 @@
       if (!online || gpsSending) return;
       gpsSending = true;
       navigator.geolocation.getCurrentPosition(function(pos){
-        api('/api/captain/location','POST',{lat:pos.coords.latitude,lng:pos.coords.longitude})
+        var lat = pos.coords.latitude, lng = pos.coords.longitude;
+        api('/api/captain/location','POST',{lat:lat,lng:lng})
           .catch(function(e){notice(e.message);})
-          .then(function(){gpsSending = false;});
+          .then(function(){
+            gpsSending = false;
+            var trip = lastData && lastData.active;
+            if (!trip || !trip.id || trip._geofenceBusy) return;
+            var targetLat = trip.status === 'ongoing' ? trip.dest_lat : trip.pickup_lat;
+            var targetLng = trip.status === 'ongoing' ? trip.dest_lng : trip.pickup_lng;
+            if (trip.status !== 'accepted' && trip.status !== 'ongoing') return;
+            if (distanceMeters(lat, lng, Number(targetLat), Number(targetLng)) > 120) return;
+            trip._geofenceBusy = true;
+            var endpoint = trip.status === 'ongoing' ? 'complete' : 'arrive';
+            api('/api/captain/trips/' + encodeURIComponent(trip.id) + '/' + endpoint, 'POST', {})
+              .then(function(){
+                if (endpoint === 'arrive') {
+                  notice('وصلت لموقع الراكب. تم إرسال إشعار له، اضغط بدء الرحلة.');
+                } else {
+                  notice('وصلت إلى وجهتك. استلم من الراكب ' + money(trip.gross_price_egp || trip.price_egp) + ' نقدًا.');
+                }
+                refresh();
+              })
+              .catch(function(e){ trip._geofenceBusy = false; notice(e.message); });
+          });
       },function(){
         gpsSending = false;
         notice('فعّل إذن الموقع ليظهر مكان سيارتك للركاب.');
@@ -348,7 +389,13 @@
       'بُعد الطلب عنك: ' + (t.pickup_distance_km == null ? 'غير محدد' : t.pickup_distance_km + ' كم') + ' · مسافة الرحلة: ' + (t.distance_km || '—') + ' كم · ' +
       (t.minutes || '—') + ' دقيقة · ' + ({economy:'اقتصادي',vip:'VIP',family:'عائلي',scooter:'سكوتر'}[t.car_type] || t.car_type || '')
     ));
-    c.appendChild(node('div', 'cd-price', money(t.price_egp)));
+    if (isActive && t.status !== 'requested') {
+      c.appendChild(node('div', 'cd-price', 'صافي مستحقاتك: ' + money(t.net_price_egp)));
+      c.appendChild(node('div', 'cd-meta', 'المبلغ الذي يستلمه الكابتن نقدًا من الراكب: ' + money(t.gross_price_egp || t.price_egp) + ' · عمولة المنصة: ' + money(t.commission_egp)));
+    } else {
+      c.appendChild(node('div', 'cd-price', 'صافي مستحقاتك بعد العمولة: ' + money(t.net_price_egp)));
+      c.appendChild(node('div', 'cd-meta', 'سعر الراكب: ' + money(t.gross_price_egp || t.price_egp) + ' · عمولة المنصة: ' + money(t.commission_egp)));
+    }
     var mapBox = node('div', 't-map');
     c.appendChild(mapBox);
     if (window.AlaTripMap) window.AlaTripMap.mount(mapBox, t, {stage: !isActive ? 'preview' : (t.status === 'ongoing' ? 'trip' : (t.captain_arrived ? 'preview' : 'pickup')), driverLocation: t.captain_location});
@@ -360,10 +407,21 @@
       b.type = 'button';
 
       b.addEventListener('click', function () {
+        if (act === 'navigate-pickup') {
+          openNavigation(t.pickup_lat, t.pickup_lng);
+          return;
+        }
+        if (act === 'navigate-destination') {
+          openNavigation(t.dest_lat, t.dest_lng);
+          return;
+        }
         b.disabled = true;
 
         api('/api/captain/trips/' + encodeURIComponent(t.id) + '/' + act, 'POST', {})
-          .then(refresh)
+          .then(function () {
+            if (act === 'complete') notice('تم إنهاء الرحلة. استلم من الراكب ' + money(t.gross_price_egp || t.price_egp) + ' نقدًا.');
+            return refresh();
+          })
           .catch(function (e) {
             notice(e.message);
             b.disabled = false;
@@ -377,11 +435,13 @@
       action('قبول الرحلة', 'accept', false);
       action('رفض', 'decline', true);
     } else if (t.status === 'accepted' && !t.captain_arrived) {
+      action('الانتقال إلى الراكب · فتح خرائط Google', 'navigate-pickup', false);
       action('وصلت إلى الراكب', 'arrive', false);
       action('تحرير الرحلة', 'release', true);
     } else if (t.status === 'accepted' && t.captain_arrived) {
       action('بدء الرحلة إلى الوجهة', 'start', false);
     } else if (t.status === 'ongoing') {
+      action('التوجه إلى وجهة الراكب · خرائط Google', 'navigate-destination', false);
       action('إنهاء الرحلة', 'complete', false);
     }
 
