@@ -273,23 +273,22 @@
     var keep = {};
     (items || []).forEach(function(d){
       var id=String(d.id); keep[id]=true;
-      // علامة سيارة مخصصة لـ«على طريقي» — منظور علوي أبيض مع تفاصيل خضراء.
+      // أيقونة سيارة ثابتة الحجم على الشاشة، لا تتأثر بمستوى تكبير الخريطة.
       var html =
-        '<div role="img" aria-label="سيارة كابتن على طريقي" style="width:48px;height:56px;display:grid;place-items:center;filter:drop-shadow(0 3px 4px #0005)">' +
-          '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="56" viewBox="0 0 48 56" aria-hidden="true">' +
-            '<ellipse cx="24" cy="28" rx="22" ry="26" fill="#087b35" opacity=".16"/>' +
-            '<path d="M14 5 Q24 1 34 5 L39 14 L42 39 Q42 48 34 51 L14 51 Q6 48 6 39 L9 14 Z" fill="#087b35" stroke="#075c29" stroke-width="1.5"/>' +
-            '<path d="M16 7 Q24 4 32 7 L36 14 L38 38 Q38 45 32 47 L16 47 Q10 45 10 38 L12 14 Z" fill="#fff" stroke="#d7e5dc" stroke-width="1.2"/>' +
-            '<path d="M14 16 Q24 12 34 16 L35 25 Q24 28 13 25 Z" fill="#24333a" stroke="#a9b8b0" stroke-width="1"/>' +
-            '<path d="M13 29 Q24 32 35 29 L34 39 Q24 43 14 39 Z" fill="#e9f4ed" stroke="#c5d8cc" stroke-width="1"/>' +
-            '<path d="M18 32 Q24 34 30 32 L29 38 Q24 40 19 38 Z" fill="#0b8a3d"/>' +
-            '<path d="M10 13 L7 17 L8 23 L12 22 M38 13 L41 17 L40 23 L36 22" fill="#26343a" stroke="#fff" stroke-width="1"/>' +
-            '<path d="M17 6 L31 6" stroke="#0b8a3d" stroke-width="2.5" stroke-linecap="round"/>' +
-            '<path d="M17 46 L31 46" stroke="#0b8a3d" stroke-width="2.5" stroke-linecap="round"/>' +
-            '<circle cx="13" cy="12" r="1.8" fill="#f8d56b"/><circle cx="35" cy="12" r="1.8" fill="#f8d56b"/>' +
+        '<div class="ala-captain-map-marker" role="img" aria-label="سيارة كابتن على طريقي" style="width:34px;height:40px;display:block;transform:none;transform-origin:50% 50%;pointer-events:none">' +
+          '<svg xmlns="http://www.w3.org/2000/svg" width="34" height="40" viewBox="0 0 34 40" style="display:block;width:34px;height:40px;max-width:none;transform:none" aria-hidden="true">' +
+            '<ellipse cx="17" cy="20" rx="15" ry="18" fill="#087b35" opacity=".13"/>' +
+            '<path d="M10 2.8 Q17 0 24 2.8 L28 9 L30 29 Q30 36 24 38 L10 38 Q4 36 4 29 L6 9 Z" fill="#087b35" stroke="#075c29" stroke-width="1.2"/>' +
+            '<path d="M11 4.5 Q17 2.5 23 4.5 L26 10 L27.5 28 Q27.5 33.5 22.5 35 L11.5 35 Q6.5 33.5 6.5 28 L8 10 Z" fill="#fff" stroke="#d6e5dc" stroke-width="1"/>' +
+            '<path d="M8.5 12 Q17 9 25.5 12 L26 19 Q17 21 8 19 Z" fill="#26343a"/>' +
+            '<path d="M9 23 Q17 25 25 23 L24 30 Q17 33 10 30 Z" fill="#eaf4ed" stroke="#c7d9ce" stroke-width=".8"/>' +
+            '<path d="M12 25 Q17 27 22 25 L21 30 Q17 31.5 13 30 Z" fill="#0b8a3d"/>' +
+            '<path d="M6 10 L3.5 13 L4.5 19 L7 18 M28 10 L30.5 13 L29.5 19 L27 18" fill="#26343a" stroke="#fff" stroke-width=".8"/>' +
+            '<path d="M12 4 L22 4 M12 35 L22 35" stroke="#0b8a3d" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<circle cx="8" cy="9" r="1.3" fill="#f4d36a"/><circle cx="26" cy="9" r="1.3" fill="#f4d36a"/>' +
           '</svg>' +
         '</div>';
-      var icon=window.L.divIcon({className:'',html:html,iconSize:[48,56],iconAnchor:[24,28]});
+      var icon=window.L.divIcon({className:'',html:html,iconSize:[34,40],iconAnchor:[17,20]});
       if(captainLayers[id]) { captainLayers[id].setLatLng([d.lat,d.lng]); captainLayers[id].setIcon(icon); }
       else { captainLayers[id]=window.L.marker([d.lat,d.lng],{icon:icon}).addTo(map); }
     });
