@@ -225,7 +225,7 @@
   }
 
   // ===== الرحلة والسعر =====
-  function clearQuote() { window.dispatchEvent(new CustomEvent('ala:quote-cleared'));
+  function clearQuote() { window.dispatchEvent(new CustomEvent("ala:quote-cleared"));
     document.querySelectorAll("#app .car").forEach(function (c) {
       c.querySelector(".pr b").textContent = "— ج.م";
       c.querySelector(".pr small").textContent = "حدد الرحلة";
@@ -279,7 +279,7 @@
       else { captainLayers[id]=window.L.marker([d.lat,d.lng],{icon:icon}).addTo(map); captainLayers[id].on('click',function(){ selectedCaptain=d; if(window.AlaRiderBooking) window.AlaRiderBooking.setSelected(d); msg('تم اختيار كابتن '+cls+'. اضغط اطلب رحلتك للمتابعة.'); }); }
     });
     Object.keys(captainLayers).forEach(function(id){if(!keep[id]){map.removeLayer(captainLayers[id]);delete captainLayers[id];if(selectedCaptain&&String(selectedCaptain.id)===id){selectedCaptain=null;if(window.AlaRiderBooking)window.AlaRiderBooking.setSelected(null);}}});
-    window.dispatchEvent(new CustomEvent('ala:captains-updated',{detail:items||[]})); var status=$('nearby-status'); if(status) status.textContent=items&&items.length?'الكباتن المتصلون ظاهرون على الخريطة.':'لا يوجد كباتن متصلون حاليًا. يمكنك طلب الرحلة وسنبحث لك عن كابتن.';
+    window.dispatchEvent(new CustomEvent('ala:captains-updated',{detail:items||[]})); var status=$('nearby-status'); if(status) status.textContent=items&&items.length?'الكباتن المتاحون ظاهرون على الخريطة. اختار سيارة للمتابعة.':'لا يوجد كباتن متصلون في منطقتك حاليًا.';
   }
   function loadCaptains() {
     var h={}; if(tok()) h.authorization='Bearer '+tok();
@@ -305,7 +305,7 @@
     if (tok()) h.authorization = "Bearer " + tok();
     _fetch("/api/quote?" + q, { headers: h })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "تعذر حساب السعر."); return d; }); })
-      .then(function (d) { if (my === seq) { msg(""); showQuote(d); window.dispatchEvent(new CustomEvent('ala:quote-ready',{detail:d})); } })
+      .then(function (d) { if (my === seq) { msg(""); showQuote(d); window.dispatchEvent(new CustomEvent("ala:quote-ready",{detail:d})); } })
       .catch(function (ex) { if (my === seq) { clearQuote(); msg(ex.message); } });
   }
 
