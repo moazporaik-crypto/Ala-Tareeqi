@@ -71,101 +71,47 @@
   #cap .cd-bottom{max-width:520px;left:50%;right:auto}
   @media(max-width:380px){#cap .cd-driver h2{font-size:18px}#cap .cd-avatar{width:76px;height:76px}#cap .cd-online{padding:12px}#cap .cd-toggle{min-width:120px;font-size:14px}}
 
-  /* Final responsive driver dashboard design + strict avatar crop */
-  #cap .cd-hero{
-    padding:18px 18px 30px;
-    background:
-      radial-gradient(circle at 12% 18%,#ffffff18 0 3px,transparent 4px),
-      radial-gradient(ellipse at 90% 0%,#20b65b55,transparent 48%),
-      linear-gradient(145deg,#06491f 0%,#087b31 55%,#0ba449 100%);
-    border-radius:0 0 30px 30px;
-    min-height:190px;
-  }
-  #cap .cd-head{min-height:48px}
-  #cap .cd-brand{font-size:27px;line-height:1.15}
-  #cap .cd-brand small{font-size:12px;opacity:.9;margin-top:3px}
-  #cap .cd-driver{
-    display:flex;align-items:center;gap:14px;
-    margin-top:22px;padding:4px 2px 0;min-height:104px;
-  }
-  #cap .cd-driver>div:last-child{flex:1;min-width:0}
-  #cap .cd-avatar{
-    width:88px!important;height:88px!important;min-width:88px;
-    max-width:88px;flex:0 0 88px;aspect-ratio:1/1;
-    display:flex;align-items:center;justify-content:center;
-    overflow:hidden!important;position:relative;
-    border-radius:50%!important;isolation:isolate;
-    background:#e9f5ed;color:#08752b;
-    border:3px solid #fff;box-shadow:0 5px 18px #001b0b35;
-    font-size:30px;line-height:1;
-  }
-  #cap .cd-avatar img{
-    display:block!important;
-    width:100%!important;height:100%!important;
-    min-width:100%!important;min-height:100%!important;
-    max-width:100%!important;max-height:100%!important;
-    object-fit:cover!important;object-position:center center!important;
-    position:absolute!important;inset:0!important;
-    border:0!important;border-radius:50%!important;
-    margin:0!important;padding:0!important;
-  }
-  #cap .cd-driver h2{font-size:21px;font-weight:900;line-height:1.45}
-  #cap .cd-driver p{font-size:13px;line-height:1.7;overflow-wrap:anywhere}
-  #cap .cd-rating{font-size:13px;margin-top:7px}
-  #cap .cd-online{
-    margin:-14px 14px 15px;position:relative;z-index:1;
-    min-height:82px;padding:14px 17px;
-    border-radius:22px;background:linear-gradient(110deg,#fff,#e8f7ed);
-    border:1px solid #d5eadc;box-shadow:0 8px 22px #173c2412;
-  }
-  #cap .cd-online strong{font-size:18px}
-  #cap .cd-toggle{min-height:48px;min-width:138px;border-radius:28px}
-  #cap .cd-radius{
-    margin:0 14px 15px;padding:16px;border-radius:22px;
-    background:linear-gradient(145deg,#fff,#f5fbf7);
-    border:1px solid #dce9df;box-shadow:0 5px 16px #173c2410;
-  }
-  #cap .cd-radius label{font-size:16px}
-  #cap .cd-radius select{min-height:52px;font-size:16px;border-radius:15px}
-  #cap .cd-radius small{font-size:13px;line-height:1.8}
-  #cap .cd-stats{gap:11px;padding:0 14px 17px}
-  #cap .cd-stat{
-    min-height:105px;display:flex;flex-direction:column;
-    justify-content:center;border-radius:21px;padding:15px 10px;
-    background:linear-gradient(145deg,#fff,#fbfdfb);
-    box-shadow:0 5px 16px #173c2410;
-  }
-  #cap .cd-stat span{font-size:14px}
-  #cap .cd-stat b{font-size:25px;line-height:1.4}
-  #cap .cd-section{
-    margin:0 14px 17px;border-radius:23px;
-    border:1px solid #dce9df;box-shadow:0 6px 18px #173c2410;
-  }
-  #cap .cd-section-head{
-    min-height:58px;padding:14px 17px;
-    background:linear-gradient(105deg,#075d27,#0a963b);
-    font-size:20px;
-  }
-  #cap .cd-trip{padding:17px;background:#fff}
-  #cap .cd-trip .t-map{height:178px;border-radius:18px}
-  #cap .cd-price{font-size:25px}
-  #cap .cd-empty{padding:24px 17px;line-height:1.9}
-  #cap .cd-grid{padding:14px;gap:11px}
-  #cap .cd-tile{min-height:94px;border-radius:19px;font-size:16px}
-  #cap .cd-bottom{
-    width:min(520px,100%);max-width:520px;
-    min-height:76px;padding:8px 5px calc(8px + env(safe-area-inset-bottom,0));
-    box-shadow:0 -6px 20px #173c2414;border-radius:20px 20px 0 0;
-  }
-  #cap .cd-bottom button{font-size:13px;min-height:56px}
-  #cap .cd-bottom button b{font-size:24px}
-  @media(max-width:380px){
-    #cap .cd-avatar{width:76px!important;height:76px!important;min-width:76px;max-width:76px;flex-basis:76px}
-    #cap .cd-driver h2{font-size:18px}
-    #cap .cd-stat b{font-size:21px}
-    #cap .cd-online{margin-left:10px;margin-right:10px}
-  }
+  /* إعادة بناء لوحة الكابتن: تخطيط مختصر بدل تكديس أقسام النسخة القديمة */
+  #cap .cd-wrap{max-width:560px;padding:0 0 104px;background:#f1f7f3}
+  #cap .cd-hero-new{padding:15px 18px 22px;border-radius:0 0 28px 28px;box-shadow:0 8px 22px #075b2924}
+  #cap .cd-hero-new .cd-head{margin-bottom:8px}
+  #cap .cd-hero-new .cd-driver{margin-top:14px;min-height:84px;gap:13px}
+  #cap .cd-hero-new .cd-avatar{width:78px;height:78px;min-width:78px;overflow:hidden;border-radius:50%;display:grid;place-items:center}
+  #cap .cd-avatar img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:50%!important}
+  #cap .cd-driver-info{min-width:0;flex:1}
+  #cap .cd-driver-info h2{margin:0 0 2px;font-size:20px;line-height:1.4}
+  #cap .cd-driver-info p{margin:0;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+  #cap .cd-online-new{margin:12px 13px 11px;min-height:76px;padding:12px 15px;border-radius:20px;display:flex;align-items:center}
+  #cap .cd-online-new>div{display:flex;flex-direction:column;gap:3px}
+  #cap .cd-online-new strong{font-size:18px}
+  #cap .cd-online-new small{font-size:12px;color:#65746a}
+  #cap .cd-radius-new{margin:0 13px 12px;padding:12px 14px;border-radius:18px}
+  #cap .cd-radius-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+  #cap .cd-radius-title label{margin:0;font-size:14px}
+  #cap .cd-radius-new select{min-height:44px;padding:9px 12px;font-size:14px}
+  #cap .cd-radius-new small{font-size:11px;line-height:1.5}
+  #cap .cd-stats-new{gap:9px;padding:0 13px 12px}
+  #cap .cd-stats-new .cd-stat{min-height:82px;padding:11px 8px;border-radius:18px;display:flex;flex-direction:column;justify-content:center}
+  #cap .cd-stats-new .cd-stat span{font-size:12px}
+  #cap .cd-stats-new .cd-stat b{font-size:22px;margin-top:2px}
+  #cap .cd-requests-new{margin:0 13px 14px;border-radius:20px}
+  #cap .cd-requests-new .cd-section-head{min-height:52px;padding:11px 14px;font-size:17px}
+  #cap #cd-refresh{border:0;background:#ffffff24;color:#fff;border-radius:20px;padding:5px 9px;font:700 12px Cairo,Tahoma,sans-serif}
+  #cap .cd-trip{padding:14px;background:#fff}
+  #cap .cd-trip .cd-route{font-size:14px;line-height:1.75}
+  #cap .cd-trip .cd-price{font-size:23px;color:#087b35}
+  #cap .cd-trip .t-map{height:145px;margin:10px 0}
+  #cap .cd-trip .cd-actions{display:grid;grid-template-columns:1.3fr .8fr}
+  #cap .cd-trip .cd-btn{min-height:46px;font-size:14px}
+  #cap .cd-panel-new:empty{display:none}
+  #cap .cd-panel-new:not(:empty){margin:0 13px 14px;background:#fff;border:1px solid #dce7df;border-radius:18px;overflow:hidden}
+  #cap .cd-bottom{width:min(560px,100%);grid-template-columns:repeat(4,1fr);padding:7px 5px calc(7px + env(safe-area-inset-bottom,0));}
+  #cap .cd-bottom button{font-size:12px;min-height:55px}
+  #cap .cd-bottom button b{font-size:22px}
+  #cap .cd-notice{margin:6px 12px 10px;font-size:12px}
+  @media(max-width:380px){#cap .cd-hero-new .cd-avatar{width:70px;height:70px;min-width:70px}#cap .cd-stats-new .cd-stat b{font-size:19px}#cap .cd-online-new strong{font-size:16px}}
   `;
+  style.textContent += css;
   document.head.appendChild(style);
 
   function token() {
@@ -236,7 +182,7 @@
 
     var wrap = node('div', 'cd-wrap');
     wrap.innerHTML = `
-      <header class="cd-hero">
+      <header class="cd-hero cd-hero-new">
         <div class="cd-head">
           <button class="cd-icon" id="cd-alert" aria-label="الإشعارات">♧</button>
           <div class="cd-brand">على طريقي<small>Ala Tareeqi · لوحة الكابتن</small></div>
@@ -244,7 +190,7 @@
         </div>
         <div class="cd-driver">
           <div class="cd-avatar" id="cd-avatar">ك</div>
-          <div>
+          <div class="cd-driver-info">
             <h2 id="cd-name">الكابتن</h2>
             <p id="cd-car">كابتن على طريقي</p>
             <div class="cd-rating" id="cd-rating">⭐ جاري تحميل التقييم</div>
@@ -252,13 +198,13 @@
         </div>
       </header>
 
-      <div class="cd-online">
-        <strong>حالة الاتصال</strong>
+      <section class="cd-online cd-online-new">
+        <div><strong>حالة الاتصال</strong><small id="cd-online-caption">أنت جاهز لاستقبال الرحلات</small></div>
         <button class="cd-toggle" id="cd-toggle">جاري التحميل...</button>
-      </div>
+      </section>
 
-      <section class="cd-radius" aria-label="نطاق استقبال الطلبات">
-        <label for="cd-radius-select">📍 نطاق استقبال الطلبات</label>
+      <section class="cd-radius cd-radius-new" aria-label="نطاق استقبال الطلبات">
+        <div class="cd-radius-title"><label for="cd-radius-select">نطاق استقبال الطلبات</label><span>📍</span></div>
         <select id="cd-radius-select">
           <option value="2">طلبات في نطاق 2 كم</option>
           <option value="3">طلبات في نطاق 3 كم</option>
@@ -267,40 +213,27 @@
           <option value="60">أقصى مدى (حتى 60 كم)</option>
           <option value="0">بدون تحديد مسافة</option>
         </select>
-        <small id="cd-radius-help">حدد أقصى مسافة بين موقعك ومكان انطلاق الراكب. يتم حفظ اختيارك تلقائيًا.</small>
+        <small id="cd-radius-help">ستظهر الطلبات القريبة منك حسب النطاق الذي تختاره.</small>
       </section>
 
-      <div class="cd-stats">
+      <div class="cd-stats cd-stats-new">
         <div class="cd-stat"><span>صافي الأرباح</span><b id="cd-earn">—</b></div>
         <div class="cd-stat"><span>الرحلات المكتملة</span><b id="cd-count">—</b></div>
         <div class="cd-stat"><span>متوسط التقييم</span><b id="cd-avg">—</b></div>
         <div class="cd-stat"><span>عدد التقييمات</span><b id="cd-rates">—</b></div>
       </div>
 
-      <section class="cd-section">
-        <div class="cd-section-head">
-          <span>طلبات الرحلات</span>
-          <span id="cd-refresh">↻</span>
-        </div>
+      <section class="cd-section cd-requests-new">
+        <div class="cd-section-head"><span>طلبات الرحلات القريبة</span><button id="cd-refresh" type="button" aria-label="تحديث الطلبات">↻ تحديث</button></div>
         <div id="cd-trips"><div class="cd-empty">جاري تحميل الرحلات...</div></div>
         <p class="cd-notice" id="cd-notice" role="status"></p>
       </section>
-
-      <section class="cd-section">
-        <div class="cd-section-head">خدمات الكابتن</div>
-        <div class="cd-grid">
-          <button class="cd-tile" data-panel="history">◷ سجل الرحلات<small>الرحلات المكتملة</small></button>
-          <button class="cd-tile" data-panel="profile">♙ بياناتي ومستنداتي<small>حالة اعتماد الحساب</small></button>
-          <button class="cd-tile" data-panel="wallet">▣ المحفظة<small>الرصيد والحركات</small></button>
-          <button class="cd-tile" data-panel="support">☏ الدعم والمساعدة<small>التواصل والمساندة</small></button>
-        </div>
-        <div id="cd-panel"></div>
-      </section>
+      <div id="cd-panel" class="cd-panel-new"></div>
 
       <nav class="cd-bottom">
         <button data-panel="home"><b>⌂</b>الرئيسية</button>
         <button data-panel="history"><b>◷</b>الرحلات</button>
-        <button id="cd-online-nav"><b>●</b>متصل الآن</button>
+        <button data-panel="wallet"><b>▣</b>المحفظة</button>
         <button id="cd-account"><b>♙</b>حسابي</button>
       </nav>
     `;
@@ -474,6 +407,8 @@
     if (!b) return;
     b.textContent = online ? 'متصل الآن' : 'غير متصل';
     b.classList.toggle('off', !online);
+    var caption = document.getElementById('cd-online-caption');
+    if (caption) caption.textContent = online ? 'أنت جاهز لاستقبال الرحلات' : 'فعّل الاتصال لبدء استقبال الطلبات';
   }
 
   function notice(s) {
