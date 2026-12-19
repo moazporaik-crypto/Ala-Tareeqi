@@ -117,11 +117,9 @@
       var pickerMap = el("div", "t-picker-map");
       b.appendChild(pickerMap);
       if (window.AlaTripMap) window.AlaTripMap.mount(pickerMap, t, {stage:"preview"});
-      b.appendChild(el("div", "t-picker-title", "اختيار الرحلة"));
-      b.appendChild(el("p", "t-note", "اختار الكابتن والسيارة والسعر المناسب ليك"));
       var optionsBox = el("div");
       optionsBox.appendChild(el("div", "t-spin"));
-      optionsBox.appendChild(el("p", "t-note", "جاري تحميل الكباتن المتاحين بالقرب منك..."));
+      optionsBox.appendChild(el("p", "t-picker-title", "جاري البحث عن كابتن"));
       b.appendChild(optionsBox);
       var pickerError = el("p", "t-err");
       b.appendChild(pickerError);
@@ -130,9 +128,10 @@
         optionsBox.textContent = "";
         var options = d.options || [];
         if (!options.length) {
-          optionsBox.appendChild(el("p", "t-note", "مفيش كباتن متاحين حاليًا في نطاقك. هنحدّث القائمة تلقائيًا."));
+          optionsBox.appendChild(el("p", "t-picker-title", "جاري البحث عن كابتن"));
           return;
         }
+        optionsBox.appendChild(el("div", "t-picker-title", "اختيار الرحلة المناسبة"));
         var cards = [];
         options.forEach(function(o, index) {
           var card = el("button", "t-option" + (index === 0 ? " selected" : ""));

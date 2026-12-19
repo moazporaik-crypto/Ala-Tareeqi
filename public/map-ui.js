@@ -293,14 +293,14 @@
       else { captainLayers[id]=window.L.marker([d.lat,d.lng],{icon:icon}).addTo(map); }
     });
     Object.keys(captainLayers).forEach(function(id){if(!keep[id]){map.removeLayer(captainLayers[id]);delete captainLayers[id];if(selectedCaptain&&String(selectedCaptain.id)===id){selectedCaptain=null;if(window.AlaRiderBooking)window.AlaRiderBooking.setSelected(null);}}});
-    window.dispatchEvent(new CustomEvent('ala:captains-updated',{detail:items||[]})); var status=$('nearby-status'); if(status) status.textContent=items&&items.length?'الكباتن المتاحون ظاهرون على الخريطة. سيظهر لك أقرب كابتن وسعره لتوافق قبل تأكيد الرحلة.':'لا يوجد كباتن متصلون ظاهرون حاليًا؛ يمكنك إرسال الطلب وسيستمر البحث.';
+    window.dispatchEvent(new CustomEvent('ala:captains-updated',{detail:items||[]})); var status=$('nearby-status'); if(status){status.textContent='';status.hidden=true;}
   }
   function loadCaptains() {
     var h={}; if(tok()) h.authorization='Bearer '+tok();
     _fetch('/api/nearby-captains',{headers:h})
       .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'تعذر تحميل الكباتن');return d;});})
       .then(function(d){renderCaptains(d.captains||[]);})
-      .catch(function(){var st=$('nearby-status');if(st)st.textContent='تعذر تحديث مواقع الكباتن. تحقق من اتصال السيرفر.';});
+      .catch(function(){var st=$('nearby-status');if(st){st.textContent='';st.hidden=true;}});
   }
 
   function update() {
