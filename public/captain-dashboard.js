@@ -17,7 +17,7 @@
   .cd-hero{background:linear-gradient(135deg,#075d27,#0da640 58%,#064d23);color:#fff;padding:18px 16px 22px;border-radius:0 0 28px 28px;position:relative;overflow:hidden}
   .cd-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.cd-brand{font-size:23px;font-weight:900;text-align:center;line-height:1.2}.cd-brand small{display:block;font-size:12px;font-weight:600}.cd-icon{border:0;border-radius:50%;width:44px;height:44px;background:#ffffff20;color:#fff;font-size:22px}
   .cd-driver{display:flex;align-items:center;gap:14px;margin-top:22px}.cd-avatar{width:82px;height:82px;border-radius:50%;border:4px solid white;background:#eaf4ed;color:#08772e;display:grid;place-items:center;font-size:32px;font-weight:900;flex:none}.cd-driver h2{font-size:20px;margin:0}.cd-driver p{margin:2px 0;font-size:14px;opacity:.95}.cd-rating{display:inline-block;background:#fff;color:#17241a;border-radius:20px;padding:3px 10px;margin-top:5px;font-weight:800}
-  .cd-online{margin:-4px 12px 14px;position:relative;background:#fff;border-radius:22px;padding:13px 16px;box-shadow:0 4px 14px #1232;display:flex;align-items:center;justify-content:space-between;gap:10px}.cd-online strong{font-size:19px}.cd-toggle{border:0;border-radius:30px;background:#07852e;color:#fff;padding:10px 18px;font:800 16px Cairo;min-width:150px}.cd-toggle.off{background:#b52d2d}.cd-toggle:disabled{opacity:.6}
+  .cd-online{margin:-4px 12px 14px;position:relative;background:#fff;border-radius:22px;padding:13px 16px;box-shadow:0 4px 14px #1232;display:flex;align-items:center;justify-content:space-between;gap:10px}.cd-online strong{font-size:19px}.cd-radius{margin:0 12px 14px;background:#fff;border:1px solid #dce7df;border-radius:18px;padding:14px;box-shadow:0 2px 8px #1231}.cd-radius label{display:block;font-weight:900;margin-bottom:8px}.cd-radius select{width:100%;border:1px solid #cbd9ce;border-radius:12px;background:#f8fcf9;padding:12px;font:700 15px Cairo;color:#17351f}.cd-radius small{display:block;color:#627166;margin-top:7px;line-height:1.7}.cd-toggle{border:0;border-radius:30px;background:#07852e;color:#fff;padding:10px 18px;font:800 16px Cairo;min-width:150px}.cd-toggle.off{background:#b52d2d}.cd-toggle:disabled{opacity:.6}
   .cd-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 12px 14px}.cd-stat{background:#fff;border:1px solid #dce7df;border-radius:18px;padding:12px;text-align:center;box-shadow:0 2px 7px #1231}.cd-stat span{display:block;font-size:13px;color:#526258}.cd-stat b{display:block;color:#08752b;font-size:23px;direction:ltr}.cd-section{margin:0 12px 14px;background:#fff;border:1px solid #dce7df;border-radius:20px;overflow:hidden;box-shadow:0 2px 8px #1231}.cd-section-head{background:#087b2d;color:white;padding:11px 15px;font-size:19px;font-weight:900;display:flex;justify-content:space-between;align-items:center}.cd-trip{padding:14px;border-bottom:1px solid #e4ece6}.cd-trip:last-child{border-bottom:0}.cd-route{font-weight:800;line-height:1.8}.cd-meta{font-size:13px;color:#53645a;margin:7px 0}.cd-price{font-size:22px;font-weight:900;color:#08752b}.cd-actions{display:flex;gap:8px;margin-top:10px}.cd-btn{flex:1;border:0;border-radius:13px;padding:11px 8px;font:800 15px Cairo;background:#07852e;color:#fff}.cd-btn.red{background:#fff;color:#c32626;border:1px solid #d33}.cd-btn:disabled{opacity:.55}.cd-empty{padding:20px;text-align:center;color:#5d6b61}.cd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px}.cd-tile{border:1px solid #dce7df;border-radius:16px;background:#fff;padding:14px 8px;font:800 15px Cairo;color:#075f25;min-height:78px}.cd-tile small{display:block;color:#56645a;font-weight:500}.cd-bottom{position:fixed;z-index:46;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);background:#fff;border-top:1px solid #dce7df;display:grid;grid-template-columns:repeat(4,1fr);padding:7px 4px calc(7px + env(safe-area-inset-bottom,0))}.cd-bottom button{border:0;background:none;color:#304238;font:700 12px Cairo;padding:4px 0}.cd-bottom button b{display:block;font-size:22px;color:#08752b}.cd-notice{padding:10px 14px;color:#9b2525;font-size:13px;min-height:18px}
   .cd-wallet{padding:14px}.cd-wallet-balance{background:linear-gradient(135deg,#075d27,#0da640);color:#fff;border-radius:18px;padding:20px;text-align:center;margin-bottom:12px}.cd-wallet-balance span{display:block;font-size:14px}.cd-wallet-balance strong{display:block;font-size:29px;margin-top:8px;direction:ltr}.cd-wallet-info{background:#f0f6f1;border-radius:14px;padding:12px;margin-bottom:12px;line-height:1.9}.cd-wallet-item{padding:12px 4px;border-bottom:1px solid #e4ece6;display:flex;justify-content:space-between;gap:8px;align-items:center}.cd-wallet-item:last-child{border-bottom:0}.cd-wallet-item small{display:block;color:#68766c;font-size:12px}.cd-wallet-plus{color:#07852e;font-weight:900;direction:ltr}.cd-wallet-minus{color:#c32626;font-weight:900;direction:ltr}
   `;
@@ -92,6 +92,19 @@
         <button class="cd-toggle" id="cd-toggle">جاري التحميل...</button>
       </div>
 
+      <section class="cd-radius" aria-label="نطاق استقبال الطلبات">
+        <label for="cd-radius-select">📍 نطاق استقبال الطلبات</label>
+        <select id="cd-radius-select">
+          <option value="2">طلبات في نطاق 2 كم</option>
+          <option value="3">طلبات في نطاق 3 كم</option>
+          <option value="5">طلبات في نطاق 5 كم</option>
+          <option value="10">طلبات في نطاق 10 كم</option>
+          <option value="60">أقصى مدى (حتى 60 كم)</option>
+          <option value="0">بدون تحديد مسافة</option>
+        </select>
+        <small id="cd-radius-help">حدد أقصى مسافة بين موقعك ومكان انطلاق الراكب. يتم حفظ اختيارك تلقائيًا.</small>
+      </section>
+
       <div class="cd-stats">
         <div class="cd-stat"><span>صافي الأرباح</span><b id="cd-earn">—</b></div>
         <div class="cd-stat"><span>الرحلات المكتملة</span><b id="cd-count">—</b></div>
@@ -131,6 +144,7 @@
 
     document.getElementById('cd-toggle').addEventListener('click', toggleOnline);
     document.getElementById('cd-refresh').addEventListener('click', refresh);
+    document.getElementById('cd-radius-select').addEventListener('change', saveRadius);
     document.getElementById('cd-online-nav').addEventListener('click', toggleOnline);
 
     document.getElementById('cd-account').addEventListener('click', function () {
@@ -192,6 +206,25 @@
     gpsSending = false;
   }
 
+  function saveRadius() {
+    var select = document.getElementById('cd-radius-select');
+    if (!select) return;
+    var previous = select.dataset.saved || select.value;
+    select.disabled = true;
+    api('/api/captain/trips/radius', 'POST', { radius_km: Number(select.value) })
+      .then(function (d) {
+        select.dataset.saved = String(d.radius_km);
+        select.dataset.changed = '';
+        notice('تم حفظ نطاق استقبال الطلبات.');
+        refresh();
+      })
+      .catch(function (e) {
+        select.value = previous;
+        notice(e.message);
+      })
+      .then(function () { select.disabled = false; });
+  }
+
   function toggleOnline() {
     var b = document.getElementById('cd-toggle');
     if (!b || busy) return;
@@ -234,6 +267,15 @@
       lastData = d;
       online = !!d.online;
       paintOnline();
+      var radiusSelect = document.getElementById('cd-radius-select');
+      if (radiusSelect && d.request_radius_km !== undefined && !radiusSelect.dataset.changed) {
+        radiusSelect.value = String(d.request_radius_km);
+        radiusSelect.dataset.saved = String(d.request_radius_km);
+      }
+      var radiusHelp = document.getElementById('cd-radius-help');
+      if (radiusHelp) radiusHelp.textContent = d.needs_location
+        ? 'فعّل إذن الموقع وانتظر تحديث موقعك حتى نستطيع ترتيب الطلبات حسب الأقرب وإرسالها لك.'
+        : 'سيظهر لك فقط الطلبات التي تقع نقطة انطلاقها داخل النطاق الذي اخترته. يتم ترتيبها حسب الأقرب.';
       if(online) startLocationSharing(); else stopLocationSharing();
       renderTrips(d);
 
@@ -303,8 +345,8 @@
     c.appendChild(node(
       'div',
       'cd-meta',
-      'المسافة: ' + (t.distance_km || '—') + ' كم · ' +
-      (t.minutes || '—') + ' دقيقة · ' + (t.car_type || '')
+      'بُعد الطلب عنك: ' + (t.pickup_distance_km == null ? 'غير محدد' : t.pickup_distance_km + ' كم') + ' · مسافة الرحلة: ' + (t.distance_km || '—') + ' كم · ' +
+      (t.minutes || '—') + ' دقيقة · ' + ({economy:'اقتصادي',vip:'VIP',family:'عائلي',scooter:'سكوتر'}[t.car_type] || t.car_type || '')
     ));
     c.appendChild(node('div', 'cd-price', money(t.price_egp)));
 

@@ -272,14 +272,14 @@
     if (!map) return;
     var keep = {};
     (items || []).forEach(function(d){
-      var id=String(d.id), cls=d.car_class==='vip'?'VIP':'اقتصادي'; keep[id]=true;
-      var html='<div style="background:#fff;border:2px solid #087b2d;border-radius:18px;padding:4px 7px;box-shadow:0 2px 8px #0004;white-space:nowrap;font:800 12px Cairo;color:#075d27">🚘 '+cls+'</div>';
-      var icon=window.L.divIcon({className:'',html:html,iconSize:[74,32],iconAnchor:[37,16]});
+      var id=String(d.id); keep[id]=true;
+      var html='<div aria-label="سيارة كابتن متاح" style="width:38px;height:38px;display:grid;place-items:center;background:#fff;border:2px solid #087b2d;border-radius:50%;box-shadow:0 2px 8px #0004;font-size:21px">🚘</div>';
+      var icon=window.L.divIcon({className:'',html:html,iconSize:[38,38],iconAnchor:[19,19]});
       if(captainLayers[id]) { captainLayers[id].setLatLng([d.lat,d.lng]); captainLayers[id].setIcon(icon); }
-      else { captainLayers[id]=window.L.marker([d.lat,d.lng],{icon:icon}).addTo(map); captainLayers[id].on('click',function(){ selectedCaptain=d; if(window.AlaRiderBooking) window.AlaRiderBooking.setSelected(d); msg('تم اختيار كابتن '+cls+'. اضغط اطلب رحلتك للمتابعة.'); }); }
+      else { captainLayers[id]=window.L.marker([d.lat,d.lng],{icon:icon}).addTo(map); }
     });
     Object.keys(captainLayers).forEach(function(id){if(!keep[id]){map.removeLayer(captainLayers[id]);delete captainLayers[id];if(selectedCaptain&&String(selectedCaptain.id)===id){selectedCaptain=null;if(window.AlaRiderBooking)window.AlaRiderBooking.setSelected(null);}}});
-    window.dispatchEvent(new CustomEvent('ala:captains-updated',{detail:items||[]})); var status=$('nearby-status'); if(status) status.textContent=items&&items.length?'الكباتن المتاحون ظاهرون على الخريطة. اختار سيارة للمتابعة.':'لا يوجد كباتن متصلون في منطقتك حاليًا.';
+    window.dispatchEvent(new CustomEvent('ala:captains-updated',{detail:items||[]})); var status=$('nearby-status'); if(status) status.textContent=items&&items.length?'الكباتن المتاحون ظاهرون على الخريطة. اضغط اطلب رحلتك وسنختار الأقرب تلقائيًا.':'لا يوجد كباتن متصلون ظاهرون حاليًا؛ يمكنك إرسال الطلب وسيستمر البحث.';
   }
   function loadCaptains() {
     var h={}; if(tok()) h.authorization='Bearer '+tok();
@@ -288,12 +288,6 @@
       .then(function(d){renderCaptains(d.captains||[]);})
       .catch(function(){var st=$('nearby-status');if(st)st.textContent='تعذر تحديث مواقع الكباتن. تحقق من اتصال السيرفر.';});
   }
-  window.addEventListener('ala:request-trip',function(ev){
-    if(!S.pickup||!S.dest||!ev.detail)return;
-    var cls=ev.detail.car_class==='vip'?'vip':'economy';
-    var token=tok();var headers={'content-type':'application/json'};if(token)headers.authorization='Bearer '+token;
-    _fetch('/api/trips',{method:'POST',headers:headers,body:JSON.stringify({pickup_text:S.pickup.text,dest_text:S.dest.text,pickup_lat:S.pickup.lat,pickup_lng:S.pickup.lng,dest_lat:S.dest.lat,dest_lng:S.dest.lng,car_type:cls})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'تعذر طلب الرحلة');return d;});}).then(function(){msg('تم إرسال طلب الرحلة للكباتن المتاحين من فئة '+(cls==='vip'?'VIP':'اقتصادي')+'.');}).catch(function(e){msg(e.message);});
-  });
 
   function update() {
     var my = ++seq;
@@ -310,6 +304,8 @@
   }
 
   // ===== ربط عناصر الصفحة =====
+  window.AlaMapState = S;
+
   function init() {
     var pts = document.querySelectorAll("#app .route .pt");
     pts.forEach(function (p, i) {

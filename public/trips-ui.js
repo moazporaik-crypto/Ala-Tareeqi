@@ -105,9 +105,13 @@
     }
     row(b, "من", t.pickup_text);
     row(b, "إلى", t.dest_text);
-    row(b, "نوع السيارة", TYPE_LBL[t.car_type] || t.car_type);
-    if (t.distance_km) row(b, "المسافة", t.distance_km + " كم تقريبًا");
-    row(b, "السعر", t.price_egp + " ج.م");
+    if (t.status !== "requested" || t.dispatching) {
+      row(b, "السيارة", TYPE_LBL[t.car_type] || t.car_type);
+      row(b, "السعر التقديري", t.price_egp + " ج.م");
+    } else {
+      row(b, "حالة الطلب", "بنبحث عن أقرب كابتن متاح");
+    }
+    if (t.distance_km) row(b, "مسافة الرحلة", t.distance_km + " كم تقريبًا");
     if (t.captain) {
       var w = el("div", "t-who");
       w.appendChild(el("b", null, "الكابتن: " + t.captain.full_name));
@@ -142,19 +146,23 @@
   }
 
   function requestTrip() {
-    var car = document.querySelector('.car[aria-pressed="true"]');
-    var type = car && TYPES[car.dataset.n];
     var msg = $("msg"), btn = $("book");
-    if (!type) { msg.textContent = "اختار نوع السيارة الأول."; return; }
+    // الإحداثيات والنصوص تؤخذ من آخر اختيار على الخريطة، دون اختيار فئة سيارة.
+    var detail = window.AlaMapState;
+    if (!detail || !detail.pickup || !detail.dest) {
+      msg.textContent = "حدد مكان الانطلاق والوجهة على الخريطة أولاً."; return;
+    }
     btn.disabled = true;
-    msg.textContent = "";
-    call("/api/trips", "POST", { pickup_text: $("a").textContent.trim(), dest_text: $("b").textContent.trim(), car_type: type })
-      .then(function (d) { renderTrip(d.trip); })
+    msg.textContent = "جاري إرسال الطلب والبحث عن أقرب كابتن...";
+    call("/api/trips", "POST", {
+      pickup_text: detail.pickup.text, dest_text: detail.dest.text,
+      pickup_lat: detail.pickup.lat, pickup_lng: detail.pickup.lng,
+      dest_lat: detail.dest.lat, dest_lng: detail.dest.lng
+    }).then(function (d) { msg.textContent = ""; renderTrip(d.trip); })
       .catch(function (ex) {
         if (ex.status === 409) { resumeActive(); return; }
         msg.textContent = ex.message;
-      })
-      .then(function () { btn.disabled = false; });
+      }).then(function () { btn.disabled = false; });
   }
   function resumeActive() {
     return call("/api/trips/active", "GET").then(function (d) { if (d.trip) renderTrip(d.trip); }).catch(function () {});
