@@ -60,6 +60,42 @@ async function quote(pl, pg, dl, dg, pricing) {
 }
 
 
+// يعيد قائمة الكباتن المتاحين للراكب ليختار بنفسه قبل إرسال الطلب.
+async function listTripCandidates(env, tripId) {
+  const trip = await env.DB.prepare(
+    "SELECT id, pickup_lat, pickup_lng, distance_km, status FROM trips WHERE id = ?"
+  ).bind(tripId).first();
+  if (!trip || trip.status !== "requested") return [];
+  const pl = Number(trip.pickup_lat), pg = Number(trip.pickup_lng);
+  if (!Number.isFinite(pl) || !Number.isFinite(pg)) return [];
+  const rows = await env.DB.prepare(
+    "SELECT u.id AS user_id, u.full_name, cp.car_class, cp.car_model, cp.car_plate, cp.captain_lat, cp.captain_lng, " +
+    "COALESCE(cp.request_radius_km, 5) AS request_radius_km, " +
+    "(SELECT ROUND(AVG(r.rating),1) FROM trips r WHERE r.captain_id = u.id AND r.rating IS NOT NULL) AS rating_avg " +
+    "FROM captain_profiles cp JOIN users u ON u.id = cp.user_id " +
+    "WHERE cp.status = 'approved' AND cp.is_online = 1 AND cp.captain_lat IS NOT NULL AND cp.captain_lng IS NOT NULL " +
+    "AND cp.location_updated_at >= datetime('now', '-2 minutes') " +
+    "AND cp.car_class IN ('economy','vip','family','scooter') " +
+    "AND NOT EXISTS (SELECT 1 FROM trips busy WHERE busy.captain_id = cp.user_id AND busy.status IN ('accepted','ongoing')) " +
+    "AND NOT EXISTS (SELECT 1 FROM trip_declines d WHERE d.trip_id = ? AND d.captain_id = cp.user_id)"
+  ).bind(tripId).all();
+  const pricing = await getPricing(env);
+  return (rows.results || []).map(c => {
+    const distance = haversineKm(Number(c.captain_lat), Number(c.captain_lng), pl, pg);
+    const radius = Number(c.request_radius_km);
+    const rate = pricing[c.car_class];
+    if (!Number.isFinite(distance) || !(radius === 0 || distance <= radius) || !rate) return null;
+    const km = Number(trip.distance_km || 0);
+    const price = Math.max(Math.round(rate.min), Math.round((rate.base + km * rate.km) / 5) * 5);
+    return {
+      id: c.user_id, full_name: c.full_name || "كابتن على طريقي",
+      car_class: c.car_class, car_model: c.car_model || "", car_plate: c.car_plate || "غير متاح",
+      rating_avg: c.rating_avg, pickup_distance_km: Math.round(distance * 10) / 10,
+      eta_minutes: Math.max(1, Math.round(distance * 3)), price_egp: price
+    };
+  }).filter(Boolean).sort((a,b) => a.pickup_distance_km - b.pickup_distance_km);
+}
+
 // يوجه الطلب إلى أقرب كابتن متاح، مع احترام نطاق الاستقبال الذي حدده الكابتن.
 async function dispatchNext(env, tripId) {
   const trip = await env.DB.prepare(
@@ -415,9 +451,36 @@ export async function handleTrips(request, env, url, h) {
     ).bind(id, uid, pickup, pl, pg, dest, dl, dg, initialPrice, km, q.minutes, uid).run();
 
     if (!r.meta.changes) return fail(409, "عندك رحلة شغالة بالفعل.");
-    await dispatchNext(env, id);
-
     return json({ trip: await tripFor(env, id, uid) }, 201);
+  }
+
+  if (method === "GET" &&
+    (m = pathname.match(new RegExp("^/api/trips/(" + ID + ")/options$")))) {
+    const trip = await env.DB.prepare("SELECT id, rider_id, status FROM trips WHERE id = ?").bind(m[1]).first();
+    if (!trip || trip.rider_id !== uid) return fail(404, "الرحلة غير موجودة.");
+    if (trip.status !== "requested") return json({ options: [] });
+    return json({ options: await listTripCandidates(env, m[1]) });
+  }
+
+  if (method === "POST" &&
+    (m = pathname.match(new RegExp("^/api/trips/(" + ID + ")/select$")))) {
+    const b = await readJson(request);
+    const captainId = String(b && b.captain_id || "");
+    if (!/^[0-9a-f-]{36}$/i.test(captainId)) return fail(400, "اختار كابتن من القائمة.");
+    const trip = await env.DB.prepare("SELECT id, rider_id, status FROM trips WHERE id = ?").bind(m[1]).first();
+    if (!trip || trip.rider_id !== uid) return fail(404, "الرحلة غير موجودة.");
+    if (trip.status !== "requested") return fail(409, "الرحلة لم تعد متاحة للاختيار.");
+    const options = await listTripCandidates(env, m[1]);
+    const chosen = options.find(c => c.id === captainId);
+    if (!chosen) return fail(409, "الكابتن لم يعد متاحًا. حدّث القائمة واختار كابتن آخر.");
+    const updated = await env.DB.prepare(
+      "UPDATE trips SET dispatch_captain_id = ?, dispatch_expires_at = datetime('now', '+30 minutes'), " +
+      "rider_approved = 1, car_type = ?, price_egp = ?, updated_at = datetime('now') " +
+      "WHERE id = ? AND rider_id = ? AND status = 'requested' AND captain_id IS NULL"
+    ).bind(chosen.id, chosen.car_class, chosen.price_egp, m[1], uid).run();
+    if (!updated.meta || !updated.meta.changes) return fail(409, "تعذر تثبيت اختيارك. حدّث الصفحة وجرب تاني.");
+    await notify(env, chosen.id, "طلب رحلة جديد", "راكب اختارك لرحلة. افتح لوحة الكابتن لمراجعة الطلب وقبوله.");
+    return json({ trip: await tripFor(env, m[1], uid) });
   }
 
   if (method === "POST" &&
