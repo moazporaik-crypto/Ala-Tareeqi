@@ -78,6 +78,16 @@ nav button[aria-current="page"]{color:var(--g);font-weight:800}
 .werr{color:#d93025;min-height:1.4em;font-size:.92rem;margin:6px 0 0}
 .back{background:none;border:0;color:#fff;font:inherit;font-weight:600;cursor:pointer;padding:0 0 6px}
 [hidden]{display:none!important}
+
+.car-picker{margin:12px 0 8px}
+.car-picker h2{margin:12px 2px 8px}
+.car-picker-list{display:grid;gap:8px}
+.dynamic-car{display:grid;grid-template-columns:52px 1fr auto;gap:9px;align-items:center;width:100%;padding:10px;border:1.5px solid var(--line);border-radius:15px;background:var(--card);color:var(--fg);font:inherit;text-align:right;cursor:pointer}
+.dynamic-car[aria-pressed="true"]{border:2px solid var(--g);background:var(--gl)}
+.dynamic-car .dc-icon{width:48px;height:44px;border-radius:12px;background:var(--gl);display:grid;place-items:center;font-size:1.8rem}
+.dynamic-car .dc-name{font-weight:800}.dynamic-car .dc-meta{font-size:.78rem;color:var(--mut)}
+.dynamic-car .dc-price{font-weight:900;font-size:1.05rem;white-space:nowrap;direction:rtl}
+.dynamic-car-empty{font-size:.86rem;color:var(--mut);text-align:center;margin:8px 0}
 </style>
 <link rel="stylesheet" href="ala-design-system.css">
 </head>
@@ -146,6 +156,10 @@ nav button[aria-current="page"]{color:var(--g);font-weight:800}
     <button class="swap" id="swap" aria-label="اعكس الانطلاق والوجهة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg></button>
   </div>
 
+  <section class="car-picker" id="car-picker" aria-label="فئات السيارات المتاحة">
+    <h2>اختر نوع السيارة</h2>
+    <div class="car-picker-list" id="car-picker-list"><p class="dynamic-car-empty">جاري تحديث السيارات المتاحة...</p></div>
+  </section>
   <div id="nearby-status" role="status" hidden></div>
   <button class="cta" id="book" disabled style="opacity:.55">اطلب رحلتك</button>
   <p class="msg" id="msg" role="status"></p>
@@ -188,6 +202,44 @@ nav button[aria-current="page"]{color:var(--g);font-weight:800}
 </script>
 <script src="auth.js"></script>
 <script src="trips-ui.js"></script>
+<script>
+(function(){
+  var labels={economy:"اقتصادي",vip:"فاخرة",family:"عائلية",scooter:"سكوتر"};
+  var icons={economy:"🚘",vip:"🚖",family:"🚙",scooter:"🛵"};
+  var pax={economy:"حتى 4 أفراد",vip:"حتى 4 أفراد",family:"حتى 6 أفراد",scooter:"فرد واحد"};
+  var list=document.getElementById("car-picker-list");
+  if(!list)return;
+  var captains=[],prices={},selected=null;
+  function render(){
+    var counts={};
+    captains.forEach(function(c){if(c.car_class)counts[c.car_class]=(counts[c.car_class]||0)+1;});
+    var available=Object.keys(labels).filter(function(k){return counts[k]>0 && prices[k]!=null;});
+    list.textContent="";
+    if(!available.length){
+      list.appendChild(document.createTextNode(captains.length?"جاري حساب الأسعار للفئات المتاحة...":"لا توجد سيارات متاحة حاليًا في نطاقك."));
+      list.className="car-picker-list dynamic-car-empty";
+      window.AlaSelectedCarClass=null;selected=null;return;
+    }
+    list.className="car-picker-list";
+    if(!selected || available.indexOf(selected)<0)selected=available[0];
+    window.AlaSelectedCarClass=selected;
+    available.forEach(function(k){
+      var b=document.createElement("button");b.type="button";b.className="dynamic-car";b.setAttribute("aria-pressed",String(k===selected));
+      var icon=document.createElement("span");icon.className="dc-icon";icon.textContent=icons[k];
+      var info=document.createElement("span");var name=document.createElement("span");name.className="dc-name";name.textContent=labels[k];
+      var meta=document.createElement("span");meta.className="dc-meta";meta.textContent=counts[k]+" كابتن متاح · "+pax[k];
+      info.appendChild(name);info.appendChild(document.createElement("br"));info.appendChild(meta);
+      var price=document.createElement("span");price.className="dc-price";price.textContent=Number(prices[k]).toLocaleString("en-EG")+" ج.م";
+      b.appendChild(icon);b.appendChild(info);b.appendChild(price);
+      b.onclick=function(){selected=k;window.AlaSelectedCarClass=k;render();};
+      list.appendChild(b);
+    });
+  }
+  window.addEventListener("ala:captains-updated",function(e){captains=e.detail||[];render();});
+  window.addEventListener("ala:quote-ready",function(e){prices=(e.detail&&e.detail.prices)||{};render();});
+  window.addEventListener("ala:quote-cleared",function(){prices={};selected=null;render();});
+})();
+</script>
 <script src="map-ui.js"></script>
 <script src="trip-map.js"></script>
 <script src="history-ui.js"></script>

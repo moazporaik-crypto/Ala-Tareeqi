@@ -134,6 +134,8 @@
       call("/api/trips/" + t.id + "/options", "GET").then(function(d) {
         optionsBox.textContent = "";
         var options = d.options || [];
+         var chosenClass = window.AlaSelectedCarClass;
+         if (chosenClass) options = options.filter(function(o){ return o.car_class === chosenClass; });
         if (!options.length) {
           optionsBox.appendChild(el("p", "t-picker-title", "جاري البحث عن كابتن"));
           return;
