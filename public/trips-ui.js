@@ -58,9 +58,20 @@
     ".t-car-icon{width:58px;height:48px;display:grid;place-items:center;background:var(--gl);border-radius:14px;font-size:2rem}" +
     ".t-option-name{font-weight:850;font-size:1.02rem}.t-option-meta{color:var(--mut);font-size:.82rem;margin-top:4px;line-height:1.6}" +
     ".t-option-price{font-weight:900;white-space:nowrap;font-size:1rem}.t-option-check{color:var(--g);font-weight:900;font-size:1.2rem}" +
-    ".t-picker-map{height:34vh;min-height:190px;max-height:300px;border-radius:0 0 24px 24px;overflow:hidden;margin:-18px -18px 12px}" +
-    ".t-picker-footer{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));}" +
-    ".t-picker-footer .t-btn{margin-top:0}" +
+    ".t-picker-map{height:32vh;min-height:210px;max-height:310px;border-radius:0 0 24px 24px;overflow:hidden;margin:-18px -18px 12px}" +
+    ".t-picker-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:linear-gradient(135deg,#f4faf6,#eaf5ee);border:1px solid var(--line);border-radius:18px;padding:12px 6px;margin:8px 0 14px}" +
+    ".t-picker-stat{text-align:center;padding:2px 4px;min-width:0}.t-picker-stat+.t-picker-stat{border-right:1px solid #d4e4d9}.t-picker-stat b{display:block;font-size:1.05rem;color:var(--fg);white-space:nowrap}.t-picker-stat small{display:block;color:var(--mut);font-size:.78rem;margin-bottom:3px}" +
+    ".t-picker-live{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;color:var(--mut);font-size:.86rem}.t-picker-live strong{color:var(--g);background:var(--gl);border-radius:999px;padding:6px 10px;white-space:nowrap}" +
+    ".t-picker-title{font-size:1.2rem;font-weight:900;text-align:right;margin:16px 0 10px}" +
+    ".t-option{grid-template-columns:48px minmax(0,1fr) auto;gap:9px;padding:12px;margin:10px 0;min-height:104px;text-align:right;width:100%;color:var(--fg);font:inherit}" +
+    ".t-option.selected{border-color:var(--g);background:linear-gradient(110deg,#f1faf4,#fff);box-shadow:0 0 0 2px rgba(8,124,50,.10)}" +
+    ".t-option-avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#e2f2e7;color:#087c32;font-size:1.15rem;font-weight:900;border:2px solid #fff;box-shadow:0 2px 8px #1232}" +
+    ".t-option-info{min-width:0}.t-option-top{display:flex;align-items:center;justify-content:space-between;gap:6px}.t-option-name{font-weight:900;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t-option-price{font-weight:950;white-space:nowrap;font-size:1.05rem;color:var(--g)}" +
+    ".t-option-meta{color:var(--mut);font-size:.78rem;margin-top:4px;line-height:1.55;overflow-wrap:anywhere}.t-option-class{display:inline-flex;align-items:center;background:#e7f5eb;color:#087c32;border-radius:999px;padding:3px 9px;font-size:.76rem;font-weight:850;margin-top:5px}" +
+    ".t-option-select{width:22px;height:22px;border:2px solid #aab8af;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;align-self:center;flex:none}.t-option.selected .t-option-select{background:var(--g);border-color:var(--g)}" +
+    ".t-picker-footer{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(255,255,255,.90),var(--card) 24%);padding:14px 0 calc(10px + env(safe-area-inset-bottom,0px));}" +
+    ".t-picker-footer .t-btn{margin-top:0;box-shadow:0 6px 16px rgba(8,124,50,.2)}" +
+    "@media(max-width:380px){.t-option{grid-template-columns:40px minmax(0,1fr) auto;padding:10px 8px;gap:7px}.t-option-avatar{width:38px;height:38px}.t-option-name{font-size:.92rem}.t-option-price{font-size:.95rem}.t-picker-stat b{font-size:.92rem}}" +
     ".t-payment-overlay{position:fixed;inset:0;z-index:10001;background:rgba(8,24,14,.62);display:flex;align-items:center;justify-content:center;padding:22px}" +
     ".t-payment-dialog{width:min(430px,100%);background:#fff;color:#17251b;border-radius:26px;padding:28px 22px 22px;text-align:center;box-shadow:0 18px 60px #0005}" +
     ".t-payment-icon{width:62px;height:62px;border-radius:50%;background:#e6f5eb;color:#087b35;font-size:36px;font-weight:900;line-height:62px;margin:0 auto 12px}" +
@@ -126,7 +137,7 @@
       if (window.AlaTripMap) window.AlaTripMap.mount(pickerMap, t, {stage:"preview"});
       var optionsBox = el("div");
       optionsBox.appendChild(el("div", "t-spin"));
-      optionsBox.appendChild(el("p", "t-picker-title", "جاري البحث عن كابتن"));
+      optionsBox.appendChild(el("p", "t-picker-title", "جاري البحث عن كباتن متاحين"));
       b.appendChild(optionsBox);
       var pickerError = el("p", "t-err");
       b.appendChild(pickerError);
@@ -134,40 +145,68 @@
       call("/api/trips/" + t.id + "/options", "GET").then(function(d) {
         optionsBox.textContent = "";
         var options = d.options || [];
-         var chosenClass = window.AlaSelectedCarClass;
-         if (chosenClass) options = options.filter(function(o){ return o.car_class === chosenClass; });
         if (!options.length) {
-          optionsBox.appendChild(el("p", "t-picker-title", "جاري البحث عن كابتن"));
+          optionsBox.appendChild(el("p", "t-picker-title", "جاري البحث عن كباتن متاحين في نطاقك"));
+          optionsBox.appendChild(el("p", "t-note", "القائمة بتتحدث تلقائيًا مع توافر الكباتن."));
           return;
         }
+        var summary = el("div", "t-picker-summary");
+        function stat(value, label) {
+          var item = el("div", "t-picker-stat");
+          item.appendChild(el("small", null, label));
+          item.appendChild(el("b", null, value));
+          summary.appendChild(item);
+        }
+        stat(String(options.length), "كابتن متاح");
+        stat((t.minutes || "—") + (t.minutes ? " د" : ""), "الوقت المتوقع");
+        stat((t.distance_km || "—") + (t.distance_km ? " كم" : ""), "مسافة الرحلة");
+        optionsBox.appendChild(summary);
+        var live = el("div", "t-picker-live");
+        live.appendChild(el("span", null, "اختار الكابتن المناسب من المتاحين الآن"));
+        live.appendChild(el("strong", null, "● متاحون الآن"));
+        optionsBox.appendChild(live);
         optionsBox.appendChild(el("div", "t-picker-title", "اختيار الرحلة المناسبة"));
         var cards = [];
+        var confirm;
         options.forEach(function(o, index) {
           var card = el("button", "t-option" + (index === 0 ? " selected" : ""));
           card.type = "button";
           card.setAttribute("aria-pressed", index === 0 ? "true" : "false");
-          var car = el("div", "t-car-icon", o.car_class === "scooter" ? "🛵" : "🚘");
-          var info = el("div");
-          info.appendChild(el("div", "t-option-name", o.full_name));
-          info.appendChild(el("div", "t-option-meta", (TYPE_LBL[o.car_class] || o.car_class) + " · " + (o.car_model || "سيارة") + " · لوحة " + (o.car_plate || "غير متاح")));
-          info.appendChild(el("div", "t-option-meta", "⭐ " + (o.rating_avg || "جديد") + " · يوصلك خلال " + o.eta_minutes + " د · يبعد " + o.pickup_distance_km + " كم"));
-          var price = el("div", "t-option-price", o.price_egp + " ج.م");
-          card.appendChild(car); card.appendChild(info); card.appendChild(price);
+          var avatarText = String(o.full_name || "ك").trim().charAt(0) || "ك";
+          var avatar = el("div", "t-option-avatar", avatarText);
+          var info = el("div", "t-option-info");
+          var top = el("div", "t-option-top");
+          top.appendChild(el("div", "t-option-name", o.full_name || "كابتن على طريقي"));
+          top.appendChild(el("div", "t-option-price", Number(o.price_egp || 0).toLocaleString("ar-EG") + " ج.م"));
+          info.appendChild(top);
+          info.appendChild(el("div", "t-option-meta", "⭐ " + (o.rating_avg || "جديد") + " · " + (o.car_model || "سيارة") + " · لوحة " + (o.car_plate || "غير متاح")));
+          info.appendChild(el("div", "t-option-meta", "يصل إليك خلال " + o.eta_minutes + " دقيقة · يبعد " + o.pickup_distance_km + " كم"));
+          info.appendChild(el("span", "t-option-class", TYPE_LBL[o.car_class] || o.car_class));
+          var check = el("span", "t-option-select", index === 0 ? "✓" : "");
+          card.appendChild(avatar); card.appendChild(info); card.appendChild(check);
           card.onclick = function() {
             selectedCaptain = o;
-            cards.forEach(function(c) { c.classList.remove("selected"); c.setAttribute("aria-pressed", "false"); });
-            card.classList.add("selected"); card.setAttribute("aria-pressed", "true");
-            confirm.textContent = "اطلب الرحلة مع " + o.full_name;
+            cards.forEach(function(c) {
+              c.classList.remove("selected");
+              c.setAttribute("aria-pressed", "false");
+              var mark = c.querySelector(".t-option-select");
+              if (mark) mark.textContent = "";
+            });
+            card.classList.add("selected");
+            card.setAttribute("aria-pressed", "true");
+            check.textContent = "✓";
+            confirm.textContent = "تأكيد واختيار " + (o.full_name || "الكابتن");
           };
           cards.push(card); optionsBox.appendChild(card);
         });
         selectedCaptain = options[0];
         var footer = el("div", "t-picker-footer");
-        var confirm = el("button", "t-btn", "اطلب الرحلة مع " + selectedCaptain.full_name);
+        confirm = el("button", "t-btn", "تأكيد واختيار " + (selectedCaptain.full_name || "الكابتن"));
         confirm.type = "button";
         confirm.onclick = function() {
-          if (!selectedCaptain) return;
-          confirm.disabled = true; pickerError.textContent = "جاري إرسال الطلب للكابتن المختار...";
+          if (!selectedCaptain || confirm.disabled) return;
+          confirm.disabled = true;
+          pickerError.textContent = "جاري إرسال الطلب للكابتن المختار...";
           call("/api/trips/" + t.id + "/select", "POST", {captain_id:selectedCaptain.id})
             .then(function(result) { renderTrip(result.trip); })
             .catch(function(ex) { pickerError.textContent = ex.message; confirm.disabled = false; });
