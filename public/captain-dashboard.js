@@ -127,7 +127,6 @@
   #cap .cd-stats-new .cd-stat b{font-size:20px;line-height:1.35}
   @media(max-width:380px){#cap .cd-hero-new .cd-driver .cd-avatar{width:68px;height:68px;min-width:68px}#cap .cd-stats-new .cd-stat{min-height:66px;padding:7px 5px}#cap .cd-stats-new .cd-stat b{font-size:18px}}
   `;
-  style.textContent += css;
   document.head.appendChild(style);
 
   function token() {
