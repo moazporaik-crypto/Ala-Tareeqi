@@ -249,6 +249,7 @@ export async function handleTrips(request, env, url, h) {
     pathname === "/api/nearby-captains" ||
     pathname === "/api/captain/location" ||
     pathname === "/api/captain/wallet" ||
+    pathname === "/api/captain/notifications" || pathname === "/api/captain/support" || pathname === "/api/captain/documents" ||
     pathname.startsWith("/api/captain/withdrawals") ||
     pathname.startsWith("/api/push/") ||
     pathname.startsWith("/api/manage/") ||
@@ -262,6 +263,35 @@ export async function handleTrips(request, env, url, h) {
 
   if (pathname.startsWith("/api/manage/")) {
     return handleManage(request, env, url, h, uid);
+  }
+
+
+  // ===== بيانات الكابتن المساندة: الإشعارات والدعم والمستندات =====
+  if (method === "GET" && pathname === "/api/captain/notifications") {
+    const rows = await env.DB.prepare(
+      "SELECT id, title, body, created_at FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 50"
+    ).bind(uid).all();
+    return json({ notifications: rows.results || [] });
+  }
+
+  if (method === "GET" && pathname === "/api/captain/documents") {
+    const rows = await env.DB.prepare(
+      "SELECT doc_type, created_at FROM captain_documents WHERE user_id = ? ORDER BY created_at DESC"
+    ).bind(uid).all();
+    return json({ documents: rows.results || [] });
+  }
+
+  if (method === "GET" && pathname === "/api/captain/support") {
+    const rows = await env.DB.prepare(
+      "SELECT key, value FROM app_kv WHERE key IN ('support_phone','support_whatsapp','support_email','support_message')"
+    ).all();
+    const cfg = Object.fromEntries((rows.results || []).map((x) => [x.key, x.value]));
+    return json({
+      phone: cfg.support_phone || "",
+      whatsapp: cfg.support_whatsapp || "",
+      email: cfg.support_email || "",
+      message: cfg.support_message || "فريق دعم على طريقي جاهز لمساعدتك."
+    });
   }
 
   // ===== محفظة الكابتن =====

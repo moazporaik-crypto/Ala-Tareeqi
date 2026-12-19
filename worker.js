@@ -133,7 +133,7 @@ async function me(request, env) {
   if (!user) return fail(401, "الحساب مش موجود.");
 
   const captain = await env.DB.prepare(
-    "SELECT status, reject_reason, car_model, car_plate, car_class, captain_no FROM captain_profiles WHERE user_id = ?"
+    "SELECT status, reject_reason, car_model, car_plate, car_class, captain_no, pledge_signed, criminal_record_deadline, submitted_at, reviewed_at FROM captain_profiles WHERE user_id = ?"
   ).bind(user.id).first();
 
   return json({ user: { ...user, is_admin: !!user.is_admin }, captain: captain || null });

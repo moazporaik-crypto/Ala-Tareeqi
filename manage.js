@@ -17,6 +17,28 @@ export async function handleManage(request, env, url, h, uid) {
   const method = request.method;
   let m;
 
+  // ===== بيانات الدعم التي تظهر للكباتن =====
+  if (method === "GET" && pathname === "/api/manage/support") {
+    const rows = await env.DB.prepare(
+      "SELECT key, value FROM app_kv WHERE key IN ('support_phone','support_whatsapp','support_email','support_message')"
+    ).all();
+    const cfg = Object.fromEntries((rows.results || []).map((x) => [x.key, x.value]));
+    return json({ phone: cfg.support_phone || "", whatsapp: cfg.support_whatsapp || "", email: cfg.support_email || "", message: cfg.support_message || "" });
+  }
+  if (method === "POST" && pathname === "/api/manage/support") {
+    const b = await readJson(request);
+    if (!b) return fail(400, "البيانات مش مفهومة.");
+    const phone = String(b.phone || "").trim().slice(0, 30);
+    const whatsapp = String(b.whatsapp || "").replace(/[^0-9+]/g, "").slice(0, 20);
+    const email = String(b.email || "").trim().slice(0, 120);
+    const message = String(b.message || "").trim().slice(0, 240);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, "البريد الإلكتروني غير صحيح.");
+    for (const [key, value] of Object.entries({ support_phone: phone, support_whatsapp: whatsapp, support_email: email, support_message: message })) {
+      await env.DB.prepare("INSERT INTO app_kv (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(key, value).run();
+    }
+    return json({ ok: true });
+  }
+
   // ===== العمولة والتسعير =====
   if (method === "GET" && pathname === "/api/manage/settings") {
     return json({ commission_pct: await getCommission(env), pricing: await getPricing(env), classes: CLASSES });
