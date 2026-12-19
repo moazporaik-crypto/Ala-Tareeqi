@@ -182,6 +182,56 @@
   #cap .cd-notice{margin:6px 10px 9px;font-size:11px}
   @media(max-width:390px){#cap .cd-stats-new{grid-template-columns:repeat(2,minmax(0,1fr))}#cap .cd-stats-new .cd-stat{min-height:62px}#cap .cd-stats-new .cd-stat span{font-size:11px}#cap .cd-stats-new .cd-stat b{font-size:18px}#cap .cd-driver-profile{grid-template-columns:64px minmax(0,1fr) 88px}}
   @media(min-width:500px){#cap .cd-wrap{max-width:560px}#cap .cd-stats-new{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+  /* محفظة مستقلة: تصميم احترافي مضبوط على عرض وارتفاع شاشة الهاتف */
+  #cap,#cap *{box-sizing:border-box}
+  #cap{width:100%;height:100vh;height:100dvh;max-width:100vw;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain}
+  #cap .cd-wrap.cd-subpage{width:100%;max-width:none;min-height:100vh;min-height:100dvh;padding:0 0 calc(112px + env(safe-area-inset-bottom,0));margin:0}
+  #cap .cd-wrap.cd-subpage .cd-panel-new{width:100%;max-width:none;min-height:calc(100dvh - 62px);padding:0 0 calc(30px + env(safe-area-inset-bottom,0));overflow:visible}
+  #cap .cd-page-head{width:100%;min-height:68px;padding:12px clamp(14px,4vw,22px);gap:10px}
+  #cap .cd-page-head strong{font-size:clamp(18px,5vw,22px);letter-spacing:-.2px}
+  #cap .cd-page-back{min-height:42px;padding:8px 14px;font-size:clamp(12px,3.5vw,14px);white-space:nowrap}
+  #cap .cd-wrap.cd-subpage .cd-wallet{width:100%;max-width:560px;margin:0 auto;padding:clamp(13px,3.8vw,20px) clamp(12px,3.8vw,18px) 28px}
+  #cap .cd-wallet-balance{min-height:190px;padding:clamp(22px,6vw,30px) clamp(18px,5vw,26px);border:2px solid #fff;border-radius:26px;text-align:right;display:flex;flex-direction:column;justify-content:center;box-shadow:0 10px 25px #075b2928;isolation:isolate}
+  #cap .cd-wallet-balance:before{content:"▣";position:absolute;z-index:-1;left:16px;bottom:7px;font-size:clamp(76px,22vw,118px);line-height:1;color:#ffffff20;transform:rotate(-12deg)}
+  #cap .cd-wallet-balance span{font-size:clamp(15px,4vw,18px);letter-spacing:.1px}
+  #cap .cd-wallet-balance strong{font-size:clamp(32px,9vw,44px);line-height:1.2;margin-top:12px;white-space:nowrap}
+  #cap .cd-wallet-balance small{font-size:clamp(12px,3.4vw,15px);line-height:1.6;margin-top:9px}
+  #cap .cd-wallet-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+  #cap .cd-wallet-mini{position:relative;min-height:112px;padding:16px 12px;border:1px solid #fff;border-radius:22px;box-shadow:0 5px 15px #163b2415;display:flex;flex-direction:column;justify-content:center;gap:8px;overflow:hidden}
+  #cap .cd-wallet-mini:before{font-size:25px;line-height:1}
+  #cap .cd-wallet-mini.reward:before{content:"🎁"}
+  #cap .cd-wallet-mini.held:before{content:"🔒"}
+  #cap .cd-wallet-mini b{font-size:clamp(12px,3.5vw,15px);line-height:1.4;overflow-wrap:anywhere}
+  #cap .cd-wallet-mini strong{font-size:clamp(19px,5.7vw,25px);line-height:1.25;text-align:right;white-space:nowrap}
+  #cap .cd-wallet-actions{gap:10px;margin:14px 0 16px}
+  #cap .cd-wallet-action{min-height:58px;border-radius:18px;font-size:clamp(14px,4vw,17px);padding:11px 8px;box-shadow:0 6px 15px #08752b25}
+  #cap .cd-wallet-action:before{display:inline-block;margin-left:8px;font-size:19px;vertical-align:-1px}
+  #cap .cd-wallet-action:not(.outline):before{content:"＋"}
+  #cap .cd-wallet-action.outline:before{content:"↗"}
+  #cap .cd-wallet-earn{margin:16px 0;padding:15px;border-radius:23px;box-shadow:0 8px 20px #075b2925}
+  #cap .cd-wallet-earn h3{font-size:clamp(17px,4.7vw,20px);margin:0 0 12px}
+  #cap .cd-wallet-earn-grid{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 5px;border-radius:17px;gap:2px}
+  #cap .cd-wallet-earn-grid div{min-width:0;padding:4px 3px}
+  #cap .cd-wallet-earn-grid small{font-size:clamp(9px,2.8vw,12px);line-height:1.5;min-height:28px}
+  #cap .cd-wallet-earn-grid b{font-size:clamp(11px,3.4vw,16px);line-height:1.4;white-space:nowrap}
+  #cap .cd-wallet-subhead{font-size:clamp(16px,4.5vw,19px);margin:20px 2px 10px;padding-right:2px}
+  #cap .cd-wallet-info{padding:15px;border:1px solid #e0ebe3;border-radius:19px;box-shadow:0 4px 13px #163b2410;line-height:1.8}
+  #cap .cd-wallet-info input{max-width:100%;min-height:48px;font-size:16px!important;background:#fff}
+  #cap .cd-wallet-info .cd-btn{min-height:50px;border-radius:14px}
+  #cap .cd-wallet-methods{gap:8px;margin:10px 0 12px}
+  #cap .cd-wallet-method{min-width:0;min-height:78px;padding:12px 5px;border-radius:17px;display:flex;align-items:center;justify-content:center;line-height:1.5;font-size:clamp(10px,3vw,13px);box-shadow:0 3px 10px #163b2410;overflow-wrap:anywhere}
+  #cap .cd-wallet-note{padding:10px 12px;border-radius:13px;background:#edf5ef;line-height:1.7}
+  #cap .cd-wallet-item{min-width:0;margin:7px 0;padding:13px 12px;border:1px solid #e4ece6;border-radius:15px;background:#fff;box-shadow:0 2px 8px #163b2409}
+  #cap .cd-wallet-item>div{min-width:0;overflow-wrap:anywhere}
+  #cap .cd-wallet-item strong{font-size:clamp(12px,3.5vw,14px);line-height:1.5}
+  #cap .cd-wallet-item small{font-size:11px;line-height:1.5}
+  #cap .cd-wallet-item .cd-wallet-plus,#cap .cd-wallet-item .cd-wallet-minus{white-space:nowrap;font-size:clamp(12px,3.7vw,15px)}
+  #cap .cd-bottom{width:100%;max-width:560px;min-height:64px;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0));box-shadow:0 -5px 20px #173c2412;backdrop-filter:blur(12px)}
+  #cap .cd-bottom button{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:clamp(10px,2.9vw,12px)}
+  #cap .cd-bottom button b{font-size:clamp(20px,5.7vw,24px)}
+  @media(max-width:360px){#cap .cd-wallet-mini{min-height:104px;padding:12px 9px}#cap .cd-wallet-earn-grid b{font-size:10px}#cap .cd-wallet-methods{grid-template-columns:1fr}#cap .cd-wallet-method{min-height:48px}}
+  @media(min-width:561px){#cap .cd-wrap.cd-subpage .cd-wallet{padding-left:18px;padding-right:18px}#cap .cd-bottom{left:50%;transform:translateX(-50%)}}
   `;
   document.head.appendChild(style);
 
