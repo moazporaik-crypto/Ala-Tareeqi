@@ -377,16 +377,23 @@ export async function handleTrips(request, env, url, h) {
     const lng = num(url.searchParams.get("lng"));
     const hasOrigin = Number.isFinite(lat) && Number.isFinite(lng) && inArea(lat, lng);
     const rows = await env.DB.prepare(
-      "SELECT cp.user_id AS id, cp.car_class, cp.car_model, cp.captain_lat AS lat, cp.captain_lng AS lng " +
+      "SELECT cp.user_id AS id, cp.car_class, cp.car_model, cp.captain_lat AS lat, cp.captain_lng AS lng, " +
+      "COALESCE(cp.request_radius_km, 5) AS request_radius_km " +
       "FROM captain_profiles cp WHERE cp.status = 'approved' AND cp.is_online = 1 " +
       "AND cp.captain_lat IS NOT NULL AND cp.captain_lng IS NOT NULL " +
       "AND cp.location_updated_at >= datetime('now', '-2 minutes') " +
-      "AND cp.car_class IN ('economy','vip','family','scooter') LIMIT 100"
+      "AND cp.car_class IN ('economy','vip','family','scooter') " +
+      "AND NOT EXISTS (SELECT 1 FROM trips busy WHERE busy.captain_id = cp.user_id AND busy.status IN ('accepted','ongoing')) LIMIT 100"
     ).all();
-    const list = (rows.results || []).map(x => ({
-      ...x,
-      distance_km: hasOrigin ? Math.round(haversineKm(lat,lng,Number(x.lat),Number(x.lng))*10)/10 : null
-    }));
+    const list = (rows.results || []).map(x => {
+      const distance = hasOrigin ? haversineKm(lat,lng,Number(x.lat),Number(x.lng)) : null;
+      const radius = Number(x.request_radius_km);
+      return {
+        ...x,
+        distance_km: distance === null ? null : Math.round(distance*10)/10,
+        _withinRadius: !hasOrigin || radius === 0 || (Number.isFinite(radius) && distance <= radius)
+      };
+    }).filter(x => x._withinRadius).map(({_withinRadius, ...x}) => x);
     return json({ captains: list });
   }
 
