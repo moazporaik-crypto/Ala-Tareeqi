@@ -72,6 +72,8 @@
     ".t-picker-footer{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(255,255,255,.90),var(--card) 24%);padding:14px 0 calc(10px + env(safe-area-inset-bottom,0px));}" +
     ".t-picker-footer .t-btn{margin-top:0;box-shadow:0 6px 16px rgba(8,124,50,.2)}" +
     "@media(max-width:380px){.t-option{grid-template-columns:40px minmax(0,1fr) auto;padding:10px 8px;gap:7px}.t-option-avatar{width:38px;height:38px}.t-option-name{font-size:.92rem}.t-option-price{font-size:.95rem}.t-picker-stat b{font-size:.92rem}}" +
+    ".t-live-card{background:linear-gradient(135deg,#f0faf3,#fff);border:1px solid #cfe5d5;border-radius:18px;padding:14px;margin:10px 0 12px;color:#173d25}" +
+    ".t-live-top{display:flex;align-items:center;gap:12px}.t-live-icon{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:#d9f1e1;color:#087b35;font-size:22px;font-weight:900}.t-live-copy{display:flex;flex-direction:column;gap:4px;min-width:0}.t-live-copy b{font-size:1.04rem;font-weight:900}.t-live-copy span{font-size:.86rem;color:#567060;line-height:1.5}.t-live-route{border-top:1px solid #dcebe0;margin-top:12px;padding-top:10px;display:grid;gap:9px}.t-live-point{display:flex;align-items:center;gap:9px;font-size:.88rem;color:#263b2d;line-height:1.5}.t-live-point span{min-width:0;overflow-wrap:anywhere}.t-live-dot{width:11px;height:11px;border-radius:50%;flex:none;border:3px solid #087b35;background:#fff}.t-live-dot.destination{border-color:#d43a36}" +
     ".t-payment-overlay{position:fixed;inset:0;z-index:10001;background:rgba(8,24,14,.62);display:flex;align-items:center;justify-content:center;padding:22px}" +
     ".t-payment-dialog{width:min(430px,100%);background:#fff;color:#17251b;border-radius:26px;padding:28px 22px 22px;text-align:center;box-shadow:0 18px 60px #0005}" +
     ".t-payment-icon{width:62px;height:62px;border-radius:50%;background:#e6f5eb;color:#087b35;font-size:36px;font-weight:900;line-height:62px;margin:0 auto 12px}" +
@@ -219,6 +221,28 @@
       b.appendChild(el("p", "t-note", "تم إرسال اختيارك للكابتن. في انتظار تأكيده..."));
     }
     if (t.status === "accepted" || t.status === "ongoing") {
+      var liveCard = el("section", "t-live-card");
+      var liveTop = el("div", "t-live-top");
+      var liveIcon = el("span", "t-live-icon", t.status === "ongoing" ? "🚗" : (t.captain_arrived ? "✓" : "⌖"));
+      var liveCopy = el("div", "t-live-copy");
+      var liveTitle = t.status === "ongoing" ? "رحلتك بدأت" : (t.captain_arrived ? "الكابتن وصل لمكانك" : "الكابتن في الطريق إليك");
+      var liveDesc = t.status === "ongoing" ? "تابع تحرك الكابتن حتى الوصول إلى وجهتك." : (t.captain_arrived ? "الكابتن بانتظارك لبدء الرحلة." : "تقدر تتابع موقع الكابتن مباشرة على الخريطة.");
+      liveCopy.appendChild(el("b", null, liveTitle));
+      liveCopy.appendChild(el("span", null, liveDesc));
+      liveTop.appendChild(liveIcon);
+      liveTop.appendChild(liveCopy);
+      liveCard.appendChild(liveTop);
+      var liveRoute = el("div", "t-live-route");
+      var pickupPoint = el("div", "t-live-point");
+      pickupPoint.appendChild(el("i", "t-live-dot pickup"));
+      pickupPoint.appendChild(el("span", null, t.pickup_text || "موقع الانطلاق"));
+      var destPoint = el("div", "t-live-point");
+      destPoint.appendChild(el("i", "t-live-dot destination"));
+      destPoint.appendChild(el("span", null, t.dest_text || "الوجهة"));
+      liveRoute.appendChild(pickupPoint);
+      liveRoute.appendChild(destPoint);
+      liveCard.appendChild(liveRoute);
+      b.appendChild(liveCard);
       var mapBox = el("div", "t-map");
       b.appendChild(mapBox);
       if (window.AlaTripMap) window.AlaTripMap.mount(mapBox, t, {stage: t.status === "ongoing" ? "trip" : (t.captain_arrived ? "preview" : "pickup"), driverLocation: t.captain_location});
