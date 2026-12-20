@@ -197,7 +197,7 @@ async function dispatchPending(env) {
 async function tripFor(env, id, uid) {
   const t = await env.DB.prepare(
     "SELECT id, rider_id, captain_id, status, pickup_text, pickup_lat, pickup_lng, dest_text, dest_lat, dest_lng, " +
-    "car_type, price_egp, distance_km, duration_minutes, rating, commission_pct, commission_egp, payment_method, dispatch_captain_id, dispatch_expires_at, rider_approved, captain_arrived_at, created_at, updated_at FROM trips WHERE id = ?"
+    "car_type, price_egp, distance_km, duration_minutes, rating, commission_pct, commission_egp, payment_method, dispatch_captain_id, dispatch_expires_at, rider_approved, captain_arrived_at, waiting_fee_egp, waiting_settled_at, created_at, updated_at FROM trips WHERE id = ?"
   ).bind(id).first();
 
   if (!t || (t.rider_id !== uid && t.captain_id !== uid)) return null;
@@ -217,6 +217,10 @@ async function tripFor(env, id, uid) {
     dispatching: t.status === "requested" && !!t.dispatch_captain_id,
     rider_approved: !!t.rider_approved,
     captain_arrived: !!t.captain_arrived_at,
+    captain_arrived_at: t.captain_arrived_at,
+    waiting_fee_egp: Number(t.waiting_fee_egp || 0),
+    waiting_settled: !!t.waiting_settled_at,
+    waiting_settled_at: t.waiting_settled_at,
     distance_km: t.distance_km,
     rating: t.rating,
     minutes: t.duration_minutes || (t.distance_km ? Math.max(5, Math.round(t.distance_km * 2.4 + 3)) : null),
@@ -968,7 +972,7 @@ export async function handleTrips(request, env, url, h) {
     }
 
     if (method === "POST" &&
-      (m = pathname.match(new RegExp("^/api/captain/trips/(" + ID + ")/(accept|arrive|start|complete|release|decline)$")))) {
+      (m = pathname.match(new RegExp("^/api/captain/trips/(" + ID + ")/(accept|arrive|start|complete|wait-settle|release|decline)$")))) {
       const id = m[1];
       let r;
 
@@ -1029,6 +1033,33 @@ export async function handleTrips(request, env, url, h) {
           const rider = await env.DB.prepare("SELECT rider_id FROM trips WHERE id = ?").bind(id).first();
           if (rider) await notify(env, rider.rider_id, "الكابتن وصل لمكانك", "الكابتن وصل لنقطة الانطلاق. اتجه لمقابلته.");
         }
+
+      // ===== تسوية رسوم الانتظار عند إنهاء الطلب قبل بدء الرحلة =====
+
+      } else if (m[2] === "wait-settle") {
+        const trip = await env.DB.prepare(
+          "SELECT id,rider_id,captain_id,status,captain_arrived_at,waiting_settled_at,commission_egp FROM trips WHERE id=? AND captain_id=?"
+        ).bind(id, uid).first();
+        if (!trip || trip.status !== "accepted" || !trip.captain_arrived_at) return fail(409, "لا توجد فترة انتظار قابلة للتسوية.");
+        if (trip.waiting_settled_at) return fail(409, "تمت تسوية رسوم الانتظار لهذه الرحلة بالفعل.");
+        const elapsed = await env.DB.prepare(
+          "SELECT MAX(0, CAST((julianday('now') - julianday(?)) * 86400 AS INTEGER)) AS seconds"
+        ).bind(trip.captain_arrived_at).first();
+        const paidMinutes = Math.max(0, Math.ceil((Number(elapsed?.seconds || 0) - 300) / 60));
+        let fee = 0;
+        for (let minute = 1; minute <= paidMinutes; minute++) fee += Math.ceil(minute / 5);
+        fee = Math.round(fee * 100) / 100;
+        if (paidMinutes <= 0) return fail(400, "لم تنتهِ فترة الانتظار المجانية بعد.");
+        const stamp = "رسوم انتظار الرحلة #" + id;
+        const batch = await env.DB.batch([
+          env.DB.prepare("UPDATE trips SET status='cancelled', waiting_fee_egp=?, waiting_settled_at=datetime('now'), updated_at=datetime('now') WHERE id=? AND captain_id=? AND status='accepted' AND waiting_settled_at IS NULL AND CAST((julianday('now')-julianday(captain_arrived_at))*86400 AS INTEGER)>=600").bind(fee,id,uid),
+          env.DB.prepare("INSERT INTO wallet_ledger (user_id,amount,type,note,trip_id) SELECT ?, ?, 'waiting_fee_credit', ?, ? WHERE EXISTS (SELECT 1 FROM trips WHERE id=? AND captain_id=? AND status='cancelled' AND waiting_settled_at IS NOT NULL AND waiting_fee_egp=? ) AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE trip_id=? AND type='waiting_fee_credit')").bind(uid,fee,stamp,id,id,uid,fee,id),
+          env.DB.prepare("INSERT INTO wallet_ledger (user_id,amount,type,note,trip_id) SELECT ?, ?, 'waiting_fee_debit', ?, ? WHERE EXISTS (SELECT 1 FROM trips WHERE id=? AND captain_id=? AND status='cancelled' AND waiting_settled_at IS NOT NULL AND waiting_fee_egp=? ) AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE trip_id=? AND type='waiting_fee_debit')").bind(trip.rider_id,-fee,stamp,id,id,uid,fee,id),
+          env.DB.prepare("INSERT INTO wallet_ledger (user_id,amount,type,note,trip_id) SELECT ?, ?, 'commission_refund', 'رد عمولة بسبب إنهاء الطلب بعد الانتظار', ? WHERE EXISTS (SELECT 1 FROM trips WHERE id=? AND captain_id=? AND status='cancelled' AND waiting_settled_at IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE trip_id=? AND user_id=? AND type='commission_refund')").bind(uid,Number(trip.commission_egp||0),id,id,uid,id,uid)
+        ]);
+        if (!batch[0]?.meta?.changes) return fail(409, "تعذر تسوية الانتظار؛ حدّث الرحلة وحاول مرة أخرى.");
+        await notify(env, trip.rider_id, "تم إنهاء طلب الرحلة", "تم إنهاء الطلب وتسوية رسوم الانتظار بقيمة " + fee.toFixed(2) + " جنيه.");
+        return json({ settled: true, fee_egp: fee, paid_minutes: paidMinutes, status: "cancelled" });
 
       // ===== بدء الرحلة =====
 
