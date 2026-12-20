@@ -44,6 +44,9 @@
     ".t-btn.alt{background:var(--gl);color:var(--g)}" +
     ".t-btn:disabled{opacity:.55}" +
     ".t-btn:focus-visible{outline:3px solid var(--yel);outline-offset:2px}" +
+    ".t-resume-trip[hidden]{display:none!important}" +
+    ".t-resume-trip:not([hidden]){animation:tResumeIn .22s ease-out}" +
+    "@keyframes tResumeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}" +
     ".t-spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--g);margin:6px auto 12px;animation:tsp 1s linear infinite}" +
     "@keyframes tsp{to{transform:rotate(360deg)}}" +
     "@media (prefers-reduced-motion:reduce){.t-spin{animation:none}}" +
@@ -114,12 +117,15 @@
     '<div class="t-card"><div class="t-top"><div class="t-brand">على طريقي</div><div class="t-sub" id="t-head"></div></div>' +
     '<div class="t-body" id="t-body" aria-live="polite"></div></div>';
   document.body.appendChild(panel);
-  var resumeTripButton = el("button", "t-btn alt", "العودة إلى الرحلة الحالية");
+  var resumeTripButton = el("button", "t-resume-trip", "↩ العودة إلى رحلتك الحالية");
   resumeTripButton.id = "t-resume-trip";
   resumeTripButton.type = "button";
   resumeTripButton.hidden = true;
-  resumeTripButton.style.cssText = "position:fixed;z-index:44;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:14px;right:14px;max-width:408px;margin:0 auto;box-shadow:0 4px 18px #0003";
-  document.body.appendChild(resumeTripButton);
+  resumeTripButton.setAttribute("aria-label", "↩ العودة إلى رحلتك الحالية");
+  resumeTripButton.style.cssText = "display:block;width:calc(100% - 24px);max-width:520px;margin:10px auto;padding:12px 16px;border:1px solid #b8e2c7;border-radius:14px;background:#e8f6ed;color:#087c32;font:inherit;font-weight:900;font-size:1rem;box-shadow:0 3px 12px #06451b18;cursor:pointer";
+  var appHeader = document.querySelector("#app > header");
+  if (appHeader) appHeader.insertBefore(resumeTripButton, appHeader.firstChild);
+  else document.body.appendChild(resumeTripButton);
   var tripId = null, timer = null, paymentAcknowledgedTripId = null, panelMinimized = false;
 
   function stopPoll() { if (timer) { clearInterval(timer); timer = null; } }
@@ -154,7 +160,7 @@
     var b = $("t-body");
     b.textContent = "";
     if (t.status === "requested" || t.status === "accepted" || t.status === "ongoing") {
-      var minimize = el("button", "t-btn alt", "العودة للرئيسية دون إلغاء الرحلة");
+      var minimize = el("button", "t-btn alt", "تصغير الرحلة والعودة للطلب");
       minimize.type = "button";
       minimize.onclick = minimizePanel;
       b.appendChild(minimize);
