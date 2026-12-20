@@ -125,7 +125,7 @@
     }
     if(role === "rider"){
       var filters=el("div","h-filters"), current=panel._historyFilter||"all";
-      [["all","الكل"],["completed","مكتملة"],["cancelled","ملغية"]].forEach(function(f){var bt=el("button","h-filter"+(current===f[0]?" active":""),f[1]);bt.type="button";bt.onclick=function(){panel._historyFilter=f[0];render(role,d);};filters.appendChild(bt);});b.appendChild(filters);
+      [["all","الكل"],["requested","بانتظار كابتن"],["accepted","تم القبول"],["ongoing","جارية"],["completed","مكتملة"],["cancelled","ملغية"]].forEach(function(f){var bt=el("button","h-filter"+(current===f[0]?" active":""),f[1]);bt.type="button";bt.onclick=function(){panel._historyFilter=f[0];render(role,d);};filters.appendChild(bt);});b.appendChild(filters);
     }
     var trips=d.trips||[]; if(role==="rider" && panel._historyFilter && panel._historyFilter!=="all")trips=trips.filter(function(t){return t.status===panel._historyFilter;});
     if (!trips.length) { b.appendChild(el("p", "h-empty", "مفيش رحلات في التصنيف ده.")); return; }
