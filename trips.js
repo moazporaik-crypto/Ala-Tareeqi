@@ -746,6 +746,26 @@ export async function handleTrips(request, env, url, h) {
   }
 
   if (method === "GET" &&
+    (m = pathname.match(new RegExp("^/api/trips/(" + ID + ")/captain-photo$")))) {
+    const trip = await env.DB.prepare(
+      "SELECT captain_id FROM trips WHERE id = ? AND rider_id = ? AND status IN ('accepted','ongoing','completed')"
+    ).bind(m[1], uid).first();
+    if (!trip || !trip.captain_id) return fail(404, "صورة الكابتن غير متاحة لهذه الرحلة.");
+    const doc = await env.DB.prepare(
+      "SELECT mime, data FROM captain_documents WHERE user_id = ? AND doc_type = 'photo' LIMIT 1"
+    ).bind(trip.captain_id).first();
+    if (!doc || !doc.data || !["image/jpeg","image/png","image/webp"].includes(doc.mime)) {
+      return fail(404, "الكابتن لم يرفع صورة شخصية.");
+    }
+    const bytes = Uint8Array.from(atob(doc.data), (c) => c.charCodeAt(0));
+    return new Response(bytes, {headers: {
+      "content-type": doc.mime,
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff"
+    }});
+  }
+
+  if (method === "GET" &&
     (m = pathname.match(new RegExp("^/api/trips/(" + ID + ")$")))) {
     const t = await tripFor(env, m[1], uid);
     return t ? json({ trip: t }) : fail(404, "الرحلة مش موجودة.");
