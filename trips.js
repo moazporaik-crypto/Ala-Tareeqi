@@ -930,11 +930,10 @@ export async function handleTrips(request, env, url, h) {
         "t.car_type, t.price_egp, t.distance_km, t.duration_minutes, t.created_at, " +
         "substr(u.full_name, 1, instr(u.full_name || ' ', ' ') - 1) AS rider_first " +
         "FROM trips t JOIN users u ON u.id = t.rider_id " +
-        "WHERE t.status = 'requested' AND t.rider_id <> ? AND t.car_type = ? " +
+        "WHERE t.status = 'requested' AND t.rider_id <> ? " +
         "AND t.dispatch_captain_id = ? AND t.dispatch_expires_at > datetime('now') AND t.rider_approved = 1 " +
-        "AND t.created_at > datetime('now', '-30 minutes') " +
         "ORDER BY t.created_at ASC LIMIT 20"
-      ).bind(uid, cp.car_class, uid).all();
+      ).bind(uid, uid).all();
 
       const radius = Number.isFinite(Number(cp.request_radius_km)) ? Number(cp.request_radius_km) : 5;
       const hasFreshLocation = cp.captain_lat !== null && cp.captain_lng !== null &&
@@ -1006,10 +1005,9 @@ export async function handleTrips(request, env, url, h) {
             "updated_at = datetime('now') " +
             "WHERE id = ? AND status = 'requested' AND captain_id IS NULL " +
             "AND dispatch_captain_id = ? AND dispatch_expires_at > datetime('now') AND rider_approved = 1 " +
-            "AND rider_id <> ? AND car_type = ? " +
-            "AND created_at > datetime('now', '-30 minutes') " +
+            "AND rider_id <> ? " +
             "AND NOT EXISTS (SELECT 1 FROM trips WHERE captain_id = ? AND status IN ('accepted','ongoing'))"
-          ).bind(uid, pct, pct, id, uid, uid, cp.car_class, uid),
+          ).bind(uid, pct, pct, id, uid, uid, uid),
 
           env.DB.prepare(
             "INSERT INTO wallet_ledger (user_id, amount, type, note, trip_id) " +
