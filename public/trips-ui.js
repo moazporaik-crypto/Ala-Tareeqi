@@ -274,6 +274,9 @@
       liveRoute.appendChild(pickupPoint);
       liveRoute.appendChild(destPoint);
       liveCard.appendChild(liveRoute);
+      var safetyShortcut = el("button", "t-btn alt", "مركز الأمان ومشاركة الرحلة"); safetyShortcut.type = "button";
+      safetyShortcut.onclick = function(){ var safetyNav=document.getElementById("rider-account-nav"); if(safetyNav) safetyNav.click(); setTimeout(function(){var btn=document.getElementById("rf-safety");if(btn)btn.click();},80); };
+      liveCard.appendChild(safetyShortcut);
       b.appendChild(liveCard);
       var mapBox = el("div", "t-map");
       b.appendChild(mapBox);
@@ -377,7 +380,8 @@
       pickup_text: detail.pickup.text, dest_text: detail.dest.text,
       pickup_lat: detail.pickup.lat, pickup_lng: detail.pickup.lng,
       dest_lat: detail.dest.lat, dest_lng: detail.dest.lng,
-      payment_method: (document.getElementById("payment-method") || {}).value || "cash"
+      payment_method: (document.getElementById("payment-method") || {}).value || "cash",
+      car_type: window.AlaSelectedCarClass || "economy"
     }).then(function (d) { msg.textContent = ""; renderTrip(d.trip); })
       .catch(function (ex) {
         if (ex.status === 409) { resumeActive(); return; }

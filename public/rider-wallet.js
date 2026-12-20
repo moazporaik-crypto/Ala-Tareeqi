@@ -22,9 +22,10 @@
     var err=el('p','rw-alert');var submit=el('button','rw-btn','إرسال طلب شحن');submit.type='submit';form.appendChild(amount);form.appendChild(channel);form.appendChild(ref);form.appendChild(hint);form.appendChild(err);form.appendChild(submit);
     form.addEventListener('submit',function(e){e.preventDefault();submit.disabled=true;err.textContent='جاري إرسال الطلب...';api('/api/rider/wallet/topups','POST',{amount:Number(amount.value),channel:channel.value,reference:ref.value}).then(function(r){err.textContent=r.message||'تم إرسال طلب الشحن.';amount.value='';ref.value='';return load();}).catch(function(x){err.textContent=x.message;}).then(function(){submit.disabled=false;});});
     b.appendChild(form);
-    b.appendChild(el('div','rw-section','طلبات الشحن قيد المراجعة'));
-    if(!(d.pending_topups||[]).length)b.appendChild(el('p','rw-empty','لا توجد طلبات شحن معلّقة.'));
-    (d.pending_topups||[]).forEach(function(x){var q=el('div','rw-pending');q.textContent=money(x.amount)+' · '+(x.channel==='cash'?'نقدي':'تحويل')+' · قيد المراجعة';b.appendChild(q);});
+    b.appendChild(el('div','rw-section','حالة طلبات الشحن'));
+    var requests=d.topup_requests||d.pending_topups||[];
+    if(!requests.length)b.appendChild(el('p','rw-empty','لا توجد طلبات شحن سابقة.'));
+    requests.forEach(function(x){var q=el('div','rw-pending');var st={pending:'قيد المراجعة',approved:'تم الاعتماد وإضافة الرصيد',rejected:'مرفوض'}[x.status]||x.status;q.textContent=money(x.amount)+' · '+(x.channel==='cash'?'نقدي':'تحويل')+' · '+st+(x.review_note?' · '+x.review_note:'');b.appendChild(q);});
     b.appendChild(el('div','rw-section','سجل المعاملات'));
     if(!(d.movements||[]).length)b.appendChild(el('p','rw-empty','لا توجد معاملات مسجلة حتى الآن.'));
     (d.movements||[]).forEach(function(x){var q=el('div','rw-item'),line=el('div','rw-line');line.appendChild(el('b',null,label(x.type)));line.appendChild(el('strong',Number(x.amount)>=0?'rw-plus':'rw-minus',(Number(x.amount)>0?'+':'')+money(x.amount)));q.appendChild(line);q.appendChild(el('div','rw-muted',(x.note||'')+' · '+date(x.created_at)));b.appendChild(q);});

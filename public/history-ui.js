@@ -41,7 +41,8 @@
     ".h-route{margin:6px 0;font-weight:600}.h-meta{color:var(--mut);font-size:.9rem}" +
     ".h-empty{color:var(--mut);text-align:center;padding:36px 0}.h-err{color:#d93025;text-align:center;padding:20px 0}" +
     ".h-open{display:block;width:100%;font:inherit;font-weight:800;color:var(--g);background:var(--gl);border:0;border-radius:999px;padding:10px;cursor:pointer;margin-top:14px}" +
-    ".h-repeat{display:block;width:100%;font:inherit;font-weight:800;color:#fff;background:var(--g);border:0;border-radius:999px;padding:10px;cursor:pointer;margin-top:9px}";
+    ".h-repeat{display:block;width:100%;font:inherit;font-weight:800;color:#fff;background:var(--g);border:0;border-radius:999px;padding:10px;cursor:pointer;margin-top:9px}" +
+    ".h-receipt{display:block;width:100%;font:inherit;font-weight:800;color:var(--g);background:var(--gl);border:0;border-radius:999px;padding:10px;cursor:pointer;margin-top:8px}";
   document.head.appendChild(st);
 
   var panel = el("div");
@@ -72,6 +73,13 @@
     var who = role === "captain" ? t.rider_first : t.captain_name;
     if (who) meta += " · " + (role === "captain" ? "الراكب " : "الكابتن ") + who;
     c.appendChild(el("div", "h-meta", meta));
+    if (role === "rider" && t.status === "completed") {
+      var receiptBtn = el("button", "h-receipt", "عرض إيصال الرحلة"); receiptBtn.type = "button";
+      receiptBtn.onclick = function () { receiptBtn.disabled = true; receiptBtn.textContent = "جاري تحميل الإيصال...";
+        get("/api/trips/" + encodeURIComponent(t.id) + "/receipt").then(function(d){ showReceipt(d.receipt); })
+          .catch(function(e){ alert(e.message); }).then(function(){ receiptBtn.disabled = false; receiptBtn.textContent = "عرض إيصال الرحلة"; });
+      }; c.appendChild(receiptBtn);
+    }
     if (role === "rider" && t.pickup_lat != null && t.pickup_lng != null && t.dest_lat != null && t.dest_lng != null) {
       var repeat=el("button","h-repeat","إعادة نفس الرحلة"); repeat.type="button";
       repeat.addEventListener("click",function(){
@@ -84,6 +92,16 @@
     return c;
   }
 
+  function showReceipt(r) {
+    var old = document.getElementById("h-receipt-view"); if (old) old.remove();
+    var box = el("section"); box.id = "h-receipt-view";
+    box.style.cssText = "position:fixed;inset:0;z-index:100;background:#0008;display:grid;place-items:center;padding:14px";
+    var card = el("div"); card.style.cssText = "width:min(100%,420px);max-height:90vh;overflow:auto;background:var(--card);color:var(--fg);border-radius:18px;padding:18px";
+    card.appendChild(el("h2", null, "إيصال رحلة على طريقي"));
+    [["رقم الرحلة",r.trip_id],["من",r.pickup],["إلى",r.destination],["فئة السيارة",TYPE_LBL[r.car_type]||r.car_type],["الكابتن",r.captain_name],["المسافة",(r.distance_km||"—")+" كم"],["المدة",(r.duration_minutes||"—")+" دقيقة"],["طريقة الدفع",r.payment_method==="wallet"?"المحفظة":"نقدًا"],["الإجمالي",Number(r.amount_egp||0).toFixed(2)+" جنيه"]].forEach(function(x){var row=el("p");row.style.cssText="border-bottom:1px solid var(--line);padding:7px 0;margin:0";row.textContent=x[0]+": "+(x[1]||"—");card.appendChild(row);});
+    var print=el("button","h-open","طباعة / حفظ PDF");print.type="button";print.onclick=function(){window.print();};
+    var close=el("button","h-receipt","إغلاق");close.type="button";close.onclick=function(){box.remove();};card.appendChild(print);card.appendChild(close);box.appendChild(card);box.onclick=function(e){if(e.target===box)box.remove();};document.body.appendChild(box);
+  }
   function render(role, d) {
     var b = $("h-body");
     b.textContent = "";
