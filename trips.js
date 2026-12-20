@@ -219,6 +219,7 @@ async function tripFor(env, id, uid) {
     captain_arrived: !!t.captain_arrived_at,
     captain_arrived_at: t.captain_arrived_at,
     waiting_fee_egp: Number(t.waiting_fee_egp || 0),
+    total_price_egp: Math.round((Number(t.price_egp || 0) + Number(t.waiting_fee_egp || 0)) * 100) / 100,
     waiting_settled: !!t.waiting_settled_at,
     waiting_settled_at: t.waiting_settled_at,
     distance_km: t.distance_km,
@@ -233,7 +234,8 @@ async function tripFor(env, id, uid) {
     const commission = Number(t.commission_egp || 0);
     out.gross_price_egp = gross;
     out.commission_egp = commission;
-    out.net_price_egp = Math.max(0, Math.round((gross - commission) * 100) / 100);
+    out.net_price_egp = Math.max(0, Math.round((gross - commission + Number(t.waiting_fee_egp || 0)) * 100) / 100);
+    out.total_price_egp = Math.round((gross + Number(t.waiting_fee_egp || 0)) * 100) / 100;
   }
 
   if (t.rider_id === uid && t.status === "requested" && t.dispatch_captain_id) {
@@ -670,18 +672,12 @@ export async function handleTrips(request, env, url, h) {
     const options = await listTripCandidates(env, m[1]);
     const chosen = options.find(c => c.id === captainId);
     if (!chosen) return fail(409, "الكابتن لم يعد متاحًا. حدّث القائمة واختار كابتن آخر.");
-    const tripPay = await env.DB.prepare("SELECT payment_method FROM trips WHERE id=?").bind(m[1]).first();
-    if (tripPay?.payment_method === "wallet") {
-      const charged = await chargeRiderWallet(env, m[1], uid, chosen.price_egp);
-      if (!charged) return fail(409, "رصيد محفظتك غير كافٍ لسعر الرحلة. اشحن المحفظة أو اختر الدفع النقدي.");
-    }
     const updated = await env.DB.prepare(
       "UPDATE trips SET dispatch_captain_id = ?, dispatch_expires_at = datetime('now', '+30 minutes'), " +
       "rider_approved = 1, car_type = ?, price_egp = ?, updated_at = datetime('now') " +
       "WHERE id = ? AND rider_id = ? AND status = 'requested' AND captain_id IS NULL"
     ).bind(chosen.id, chosen.car_class, chosen.price_egp, m[1], uid).run();
     if (!updated.meta || !updated.meta.changes) {
-      if (tripPay?.payment_method === "wallet") await refundRiderWallet(env,m[1],uid,chosen.price_egp);
       return fail(409, "تعذر تثبيت اختيارك. حدّث الصفحة وجرب تاني.");
     }
     await notify(env, chosen.id, "طلب رحلة جديد", "راكب اختارك لرحلة. افتح لوحة الكابتن لمراجعة الطلب وقبوله.");
@@ -698,16 +694,10 @@ export async function handleTrips(request, env, url, h) {
     if (!trip || trip.rider_id !== uid) return fail(404, "الطلب غير موجود.");
     if (trip.status !== "requested" || !trip.dispatch_captain_id) return fail(409, "مفيش كابتن معروض للموافقة حاليًا.");
     if (decision === "approve") {
-      const pay = await env.DB.prepare("SELECT payment_method,price_egp FROM trips WHERE id=?").bind(m[1]).first();
-      if (pay?.payment_method === "wallet") {
-        const charged = await chargeRiderWallet(env, m[1], uid, pay.price_egp);
-        if (!charged) return fail(409, "رصيد محفظتك غير كافٍ لسعر الرحلة. اشحن المحفظة أو ألغِ الطلب واختر الدفع النقدي.");
-      }
       const r = await env.DB.prepare(
         "UPDATE trips SET rider_approved = 1, updated_at = datetime('now') WHERE id = ? AND rider_id = ? AND status = 'requested' AND dispatch_captain_id = ? AND dispatch_expires_at > datetime('now')"
       ).bind(m[1], uid, trip.dispatch_captain_id).run();
       if (!r.meta.changes) {
-        if (pay?.payment_method === "wallet") await refundRiderWallet(env,m[1],uid,pay.price_egp);
         return fail(409, "انتهت مهلة عرض الكابتن، بندور على غيره.");
       }
       await notify(env, trip.dispatch_captain_id, "الراكب وافق على طلبك", "الراكب وافق على عرض الرحلة. افتح لوحة الكابتن لقبولها.");
@@ -1062,30 +1052,72 @@ export async function handleTrips(request, env, url, h) {
       // ===== بدء الرحلة =====
 
       } else if (m[2] === "start") {
+        // احسب الانتظار على الخادم لحظة بدء الرحلة، ثم سوّه مرة واحدة.
+        const waitingTrip = await env.DB.prepare(
+          "SELECT rider_id, captain_id, status, captain_arrived_at, waiting_settled_at " +
+          "FROM trips WHERE id = ? AND captain_id = ?"
+        ).bind(id, uid).first();
+        if (!waitingTrip || waitingTrip.status !== "accepted" || !waitingTrip.captain_arrived_at) {
+          return fail(409, "لا يمكن بدء الرحلة قبل تسجيل وصول الكابتن.");
+        }
+        if (waitingTrip.waiting_settled_at) {
+          return fail(409, "تمت تسوية الانتظار بالفعل لهذا الطلب.");
+        }
+        const elapsedRow = await env.DB.prepare(
+          "SELECT MAX(0, CAST((julianday('now') - julianday(?)) * 86400 AS INTEGER)) AS seconds"
+        ).bind(waitingTrip.captain_arrived_at).first();
+        const elapsedSeconds = Number(elapsedRow?.seconds || 0);
+        const paidMinutes = Math.max(0, Math.ceil((elapsedSeconds - 300) / 60));
+        let waitingFee = 0;
+        for (let minute = 1; minute <= paidMinutes; minute++) waitingFee += Math.ceil(minute / 5);
+        waitingFee = Math.round(waitingFee * 100) / 100;
+
         r = await env.DB.prepare(
-          "UPDATE trips SET status = 'ongoing', updated_at = datetime('now') " +
-          "WHERE id = ? AND captain_id = ? AND status = 'accepted' AND captain_arrived_at IS NOT NULL"
-        ).bind(id, uid).run();
+          "UPDATE trips SET status='ongoing', waiting_fee_egp=?, updated_at=datetime('now') " +
+          "WHERE id=? AND captain_id=? AND status='accepted' AND captain_arrived_at IS NOT NULL AND waiting_settled_at IS NULL"
+        ).bind(waitingFee, id, uid).run();
 
       // ===== إنهاء الرحلة دون خصم جديد =====
 
       } else if (m[2] === "complete") {
-        r = await env.DB.prepare(
-          "UPDATE trips SET status = 'completed', updated_at = datetime('now') " +
-          "WHERE id = ? AND captain_id = ? AND status = 'ongoing'"
-        ).bind(id, uid).run();
+        // تحصيل الرحلة والانتظار عند الإنهاء فقط في حالة المحفظة.
+        const completionBatch = await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE trips SET status='completed', waiting_settled_at=CASE WHEN captain_arrived_at IS NOT NULL THEN datetime('now') ELSE waiting_settled_at END, updated_at=datetime('now') " +
+            "WHERE id=? AND captain_id=? AND status='ongoing' AND (captain_arrived_at IS NULL OR waiting_settled_at IS NULL)"
+          ).bind(id, uid),
+          env.DB.prepare(
+            "INSERT INTO wallet_ledger (user_id,amount,type,note,trip_id) " +
+            "SELECT rider_id, -(price_egp + COALESCE(waiting_fee_egp,0)), 'trip_payment', 'دفع إجمالي الرحلة شامل الانتظار #' || id, id " +
+            "FROM trips WHERE id=? AND captain_id=? AND status='completed' AND payment_method='wallet' " +
+            "AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE trip_id=? AND type='trip_payment' AND user_id=(SELECT rider_id FROM trips WHERE id=?))"
+          ).bind(id, uid, id, id),
+          env.DB.prepare(
+            "INSERT INTO wallet_ledger (user_id,amount,type,note,trip_id) " +
+            "SELECT captain_id, price_egp + COALESCE(waiting_fee_egp,0), 'rider_wallet_trip_credit', 'تحصيل إجمالي الرحلة شامل الانتظار من محفظة الراكب', id " +
+            "FROM trips WHERE id=? AND captain_id=? AND status='completed' AND payment_method='wallet' " +
+            "AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE trip_id=? AND user_id=(SELECT captain_id FROM trips WHERE id=?) AND type='rider_wallet_trip_credit')"
+          ).bind(id, uid, id, id)
+        ]);
+        r = completionBatch[0];
         if (r.meta.changes) {
           const receipt = await env.DB.prepare(
-            "SELECT rider_id, price_egp, commission_egp FROM trips WHERE id = ? AND captain_id = ?"
+            "SELECT rider_id, price_egp, commission_egp, waiting_fee_egp, payment_method FROM trips WHERE id = ? AND captain_id = ?"
           ).bind(id, uid).first();
           if (receipt) {
-            const payInfo = await env.DB.prepare("SELECT payment_method FROM trips WHERE id=? AND captain_id=?").bind(id,uid).first();
-            if (payInfo?.payment_method === "wallet") {
-              await env.DB.prepare("INSERT INTO wallet_ledger (user_id,amount,type,note,trip_id) SELECT captain_id,price_egp,'rider_wallet_trip_credit','تحصيل أجرة رحلة مدفوعة من محفظة الراكب',id FROM trips WHERE id=? AND captain_id=? AND status='completed' AND payment_method='wallet' AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE trip_id=? AND user_id=? AND type='rider_wallet_trip_credit')").bind(id,uid,id,uid).run();
-            }
-            await notify(env, receipt.rider_id, "وصلت إلى وجهتك", "انتهت الرحلة بنجاح. إجمالي الأجرة: " + Number(receipt.price_egp || 0).toFixed(2) + " جنيه." + (payInfo?.payment_method === "wallet" ? " تم الدفع من محفظتك." : ""));
+            const baseFare = Number(receipt.price_egp || 0);
+            const waitFare = Number(receipt.waiting_fee_egp || 0);
+            const totalFare = baseFare + waitFare;
+            const paymentText = receipt.payment_method === "wallet"
+              ? " تم خصم الإجمالي من محفظتك عند انتهاء الرحلة."
+              : " الإجمالي مستحق نقدًا للكابتن.";
+            await notify(env, receipt.rider_id, "وصلت إلى وجهتك",
+              "انتهت الرحلة بنجاح. أجرة الرحلة: " + baseFare.toFixed(2) +
+              " جنيه، رسوم الانتظار: " + waitFare.toFixed(2) +
+              " جنيه، الإجمالي: " + totalFare.toFixed(2) + " جنيه." + paymentText);
           }
         }
+      }
 
       // ===== التراجع ورد العمولة =====
 
