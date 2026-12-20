@@ -8,15 +8,15 @@
     if (text != null) n.textContent = text;
     return n;
   }
-  function tok() { try { return localStorage.getItem(TK); } catch (e) { return null; } }
+  function tok() { return "cookie-session"; }
 
   var _fetch = window.fetch.bind(window);
   var lastTrip = null, capState = null;
 
   function api(path, method, body) {
-    var h = { authorization: "Bearer " + tok() };
+    var h = {  };
     if (body) h["content-type"] = "application/json";
-    return window.fetch(path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
+    return window.fetch(path, { credentials: "same-origin", method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
       .catch(function () { throw new Error("مفيش اتصال بالسيرفر."); })
       .then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (d) {

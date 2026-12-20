@@ -8,9 +8,9 @@
     if (text != null) n.textContent = text;
     return n;
   }
-  function tok() { try { return localStorage.getItem(TK); } catch (e) { return null; } }
+  function tok() { return "cookie-session"; }
   function get(path) {
-    return fetch(path, { headers: { authorization: "Bearer " + tok() } })
+    return fetch(path, { credentials: "same-origin", headers: {  } })
       .catch(function () { throw new Error("مفيش اتصال بالسيرفر."); })
       .then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (d) {
@@ -84,7 +84,7 @@
     }
     if (role === "rider" && t.status === "completed" && !t.rating) {
       var rateBox=el("div","h-rate");
-      for(var score=1;score<=5;score++){(function(v){var rb=el("button",null,"★ "+v);rb.type="button";rb.onclick=function(){var comment=prompt("تعليق اختياري على الرحلة:")||"";rb.disabled=true;fetch("/api/trips/"+encodeURIComponent(t.id)+"/rate",{method:"POST",headers:{authorization:"Bearer "+tok(),"content-type":"application/json"},body:JSON.stringify({rating:v,comment:comment})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||"تعذر حفظ التقييم");alert("شكرًا لتقييمك!");rb.parentNode.textContent="تم تقييم الرحلة: "+v+"/5";});}).catch(function(e){alert(e.message);rb.disabled=false;});};rateBox.appendChild(rb);})(score);}
+      for(var score=1;score<=5;score++){(function(v){var rb=el("button",null,"★ "+v);rb.type="button";rb.onclick=function(){var comment=prompt("تعليق اختياري على الرحلة:")||"";rb.disabled=true;fetch("/api/trips/"+encodeURIComponent(t.id)+"/rate", {credentials: "same-origin", method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({rating:v,comment:comment})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||"تعذر حفظ التقييم");alert("شكرًا لتقييمك!");rb.parentNode.textContent="تم تقييم الرحلة: "+v+"/5";});}).catch(function(e){alert(e.message);rb.disabled=false;});};rateBox.appendChild(rb);})(score);}
       c.appendChild(rateBox);
     } else if(role === "rider" && t.status === "completed") { c.appendChild(el("div","h-meta","تقييمك: "+t.rating+"/5 ⭐")); }
     if (role === "rider" && t.pickup_lat != null && t.pickup_lng != null && t.dest_lat != null && t.dest_lng != null) {

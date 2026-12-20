@@ -95,14 +95,13 @@ h3{font-size:1.05rem;margin:16px 0 6px}
     if (text != null) n.textContent = text;
     return n;
   }
-  function tok() { try { return localStorage.getItem(TK); } catch (e) { return null; } }
-  function setTok(t) { try { if (t) localStorage.setItem(TK, t); else localStorage.removeItem(TK); } catch (e) {} }
+  function tok() { return "cookie-session"; }
+  function setTok(t) { /* HttpOnly cookie managed by the server. */ }
 
   function api(path, method, body, asBlob) {
     var h = {};
-    if (tok()) h.authorization = "Bearer " + tok();
     if (body) h["content-type"] = "application/json";
-    return fetch(path, { method: method || "GET", headers: h, body: body ? JSON.stringify(body) : undefined })
+    return fetch(path, { credentials: "same-origin", method: method || "GET", headers: h, body: body ? JSON.stringify(body) : undefined })
       .catch(function () { throw new Error("مفيش اتصال بالسيرفر."); })
       .then(function (res) {
         if (res.ok && asBlob) return res.blob();
@@ -114,7 +113,7 @@ h3{font-size:1.05rem;margin:16px 0 6px}
   }
 
   function showLogin(msg) {
-    setTok(null);
+    
     $("login").hidden = false;
     $("main").hidden = true;
     $("out").hidden = true;
@@ -139,14 +138,14 @@ h3{font-size:1.05rem;margin:16px 0 6px}
     if (!u || !p) { $("le").textContent = "اكتب اليوزر والباسورد."; return; }
     $("lb").disabled = true;
     api("/api/login", "POST", { username: u, password: p }).then(function (d) {
-      if (!d.user.is_admin) throw new Error("الحساب ده مش حساب إدارة.");
-      setTok(d.token);
+      if (!d.user.is_admin) return fetch("/api/logout", { credentials: "same-origin", method: "POST" }).then(function () { throw new Error("الحساب ده مش حساب إدارة."); });
+      
       $("p").value = "";
       showMain();
     }).catch(function (ex) { $("le").textContent = ex.message; })
       .then(function () { $("lb").disabled = false; });
   });
-  $("out").addEventListener("click", function () { showLogin(""); });
+  $("out").addEventListener("click", async function () { try { var r = await fetch("/api/logout", { credentials: "same-origin", method: "POST" }); if (!r.ok) throw new Error(); showLogin(""); } catch (e) { alert("تعذر تأكيد تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى."); } });
 
   document.querySelectorAll(".tab").forEach(function (t) {
     t.addEventListener("click", function () {

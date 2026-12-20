@@ -8,7 +8,7 @@
     if (text != null) n.textContent = text;
     return n;
   }
-  function tok() { try { return localStorage.getItem(TK); } catch (e) { return null; } }
+  function tok() { return "cookie-session"; }
 
   var TYPES = { "اقتصادي": "economy", "VIP": "vip", "عائلي": "family", "سكوتر": "scooter" };
   var AREA = { latMin: 30.7, latMax: 31.4, lngMin: 29.4, lngMax: 30.2 };
@@ -296,8 +296,8 @@
     window.dispatchEvent(new CustomEvent('ala:captains-updated',{detail:items||[]})); var status=$('nearby-status'); if(status){status.textContent='';status.hidden=true;}
   }
   function loadCaptains() {
-    var h={}; if(tok()) h.authorization='Bearer '+tok();
-    _fetch('/api/nearby-captains',{headers:h})
+    var h={};
+    _fetch('/api/nearby-captains', {credentials: "same-origin", headers:h})
       .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'تعذر تحميل الكباتن');return d;});})
       .then(function(d){renderCaptains(d.captains||[]);})
       .catch(function(){var st=$('nearby-status');if(st){st.textContent='';st.hidden=true;}});
@@ -310,8 +310,7 @@
     if (!(S.pickup && S.dest)) { clearQuote(); return; }
     var q = "plat=" + S.pickup.lat + "&plng=" + S.pickup.lng + "&dlat=" + S.dest.lat + "&dlng=" + S.dest.lng;
     var h = {};
-    if (tok()) h.authorization = "Bearer " + tok();
-    _fetch("/api/quote?" + q, { headers: h })
+    _fetch("/api/quote?" + q, {credentials: "same-origin",  headers: h })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || "تعذر حساب السعر."); return d; }); })
       .then(function (d) { if (my === seq) { msg(""); showQuote(d); window.dispatchEvent(new CustomEvent("ala:quote-ready",{detail:d})); } })
       .catch(function (ex) { if (my === seq) { clearQuote(); msg(ex.message); } });

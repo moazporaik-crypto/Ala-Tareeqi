@@ -113,13 +113,12 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
   var CLS = { economy: "اقتصادي", vip: "VIP", family: "عائلي", scooter: "سكوتر" };
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-  function tok() { try { return localStorage.getItem(TK); } catch (e) { return null; } }
-  function setTok(t) { try { if (t) localStorage.setItem(TK, t); else localStorage.removeItem(TK); } catch (e) {} }
+  function tok() { return "cookie-session"; }
+  function setTok(t) { /* HttpOnly cookie managed by the server. */ }
   function api(path, method, body) {
     var h = {};
-    if (tok()) h.authorization = "Bearer " + tok();
     if (body) h["content-type"] = "application/json";
-    return fetch(path, { method: method || "GET", headers: h, body: body ? JSON.stringify(body) : undefined })
+    return fetch(path, { credentials: "same-origin", method: method || "GET", headers: h, body: body ? JSON.stringify(body) : undefined })
       .catch(function () { throw new Error("مفيش اتصال بالسيرفر."); })
       .then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (d) {
@@ -129,7 +128,7 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
       });
   }
   function money(n) { return (Math.round(Number(n) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function showLogin(msg) { setTok(null); $("login").hidden = false; $("main").hidden = true; $("out").hidden = true; $("le").textContent = msg || ""; }
+  function showLogin(msg) {  $("login").hidden = false; $("main").hidden = true; $("out").hidden = true; $("le").textContent = msg || ""; }
   function showMain() { $("login").hidden = true; $("main").hidden = false; $("out").hidden = false; loadSettings(); }
   function fail(ex, box) {
     if (ex.status === 401) { showLogin("سجّل دخول تاني."); return; }
@@ -144,11 +143,11 @@ h3.sec{font-size:1.05rem;margin:16px 0 6px}
     if (!u || !p) { $("le").textContent = "اكتب اليوزر والباسورد."; return; }
     $("lb").disabled = true;
     api("/api/login", "POST", { username: u, password: p }).then(function (d) {
-      if (!d.user.is_admin) throw new Error("الحساب ده مش حساب إدارة.");
-      setTok(d.token); $("p").value = ""; showMain();
+      if (!d.user.is_admin) return fetch("/api/logout", { credentials: "same-origin", method: "POST" }).then(function () { throw new Error("الحساب ده مش حساب إدارة."); });
+       $("p").value = ""; showMain();
     }).catch(function (ex) { $("le").textContent = ex.message; }).then(function () { $("lb").disabled = false; });
   });
-  $("out").addEventListener("click", function () { showLogin(""); });
+  $("out").addEventListener("click", async function () { try { var r = await fetch("/api/logout", { credentials: "same-origin", method: "POST" }); if (!r.ok) throw new Error(); showLogin(""); } catch (e) { alert("تعذر تأكيد تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى."); } });
 
   document.querySelectorAll(".tab").forEach(function (t) {
     t.addEventListener("click", function () {

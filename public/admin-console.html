@@ -71,8 +71,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#0b8738;box-sh
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function(){
-const $=id=>document.getElementById(id), token=()=>localStorage.getItem("ala_token");
-async function api(path,method="GET",body){const r=await fetch(path,{method,headers:{"authorization":"Bearer "+(token()||""),"content-type":"application/json"},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({error:"استجابة غير مفهومة"}));if(!r.ok)throw Error(d.error||"تعذر تنفيذ الطلب");return d}
+const $=id=>document.getElementById(id), token=()=>"cookie-session";
+async function api(path,method="GET",body){const r=await fetch(path, {credentials: "same-origin", method,headers:{"content-type":"application/json"},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({error:"استجابة غير مفهومة"}));if(!r.ok)throw Error(d.error||"تعذر تنفيذ الطلب");return d}
 const esc=s=>String(s??"—"); const money=n=>(Number(n)||0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" ج";
 const status={requested:"طلب جديد",accepted:"تم القبول",ongoing:"جارية",completed:"مكتملة",cancelled:"ملغاة",open:"مفتوحة",in_progress:"قيد المتابعة",resolved:"تم الحل",closed:"مغلقة"};
 function el(tag,txt,cls){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n}
@@ -155,7 +155,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){const act
 startDashboardRefresh();
 setInterval(()=>{const active=document.querySelector(".nav button.active")?.dataset.tab;if(active==="map"&&!document.hidden)liveMap().catch(e=>error($("mapcaptains"),e))},30000);$("maprefresh").onclick=()=>liveMap();$("csearch").onclick=captains;$("couponrefresh").onclick=coupons;$("fsearch").onclick=finance;$("fexport").onclick=exportFinance;$("tsearch").onclick=trips;$("rsearch").onclick=riders;$("ssearch").onclick=support;$("aload").onclick=audit;
 $("send").onclick=async()=>{const b=$("bmsg"),btn=$("send");b.textContent="";if(!confirm("تأكيد إرسال الإشعار إلى الفئة المختارة؟"))return;btn.disabled=true;try{const d=await api("/api/manage/broadcast","POST",{audience:$("aud").value,title:$("bt").value,message:$("bm").value});b.textContent="تم إرسال الإشعار إلى "+d.sent+" مستخدم.";b.className="";$("bt").value="";$("bm").value=""}catch(e){error(b,e)}finally{btn.disabled=false}};
-$("logout").onclick=()=>{localStorage.removeItem("ala_token");location.href="admin.html"};
+$("logout").onclick=async()=>{try{const r=await fetch("/api/logout",{method:"POST",credentials:"same-origin"});if(!r.ok)throw Error();location.href="admin.html"}catch(e){alert("تعذر تأكيد تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.")}};
 (async()=>{try{const d=await api("/api/me");if(!d.user.is_admin)throw Error("الحساب ليس حساب إدارة");$("app").classList.remove("hidden");await dashboard()}catch(e){$("login").classList.remove("hidden");$("login").append(el("p",e.message,"err"),el("a","العودة لتسجيل الدخول"));$("login").lastChild.href="admin.html"}})();
 })();
 </script></body></html>

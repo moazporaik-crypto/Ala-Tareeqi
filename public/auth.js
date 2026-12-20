@@ -3,9 +3,9 @@
   var TK = "ala_token", RK = "ala_role";
   var mode = "login", current = null, pending = null;
 
-  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function lsGet(k) { return k === RK ? (function(){ try { return localStorage.getItem(k); } catch(e) { return null; } })() : null; }
+  function lsSet(k, v) { if (k === RK) { try { localStorage.setItem(k, v); } catch (e) {} } }
+  function lsDel(k) { if (k === RK) { try { localStorage.removeItem(k); } catch (e) {} } }
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -141,10 +141,13 @@
     }
   }
 
-  function doLogout() {
-    var activeToken = lsGet(TK);
-    if (activeToken) {
-      try { fetch("/api/logout", { method: "POST", headers: { authorization: "Bearer " + activeToken } }); } catch (e) {}
+  async function doLogout() {
+    try {
+      var logoutResponse = await fetch("/api/logout", { credentials: "same-origin", method: "POST" });
+      if (!logoutResponse.ok) throw new Error("تعذر إنهاء الجلسة. تحقق من الاتصال وحاول مرة أخرى.");
+    } catch (e) {
+      alert(e.message || "تعذر الاتصال بالسيرفر؛ لم يتم تأكيد تسجيل الخروج.");
+      return;
     }
     lsDel(TK);
     lsDel(RK);
@@ -159,12 +162,10 @@
 
   function call(path, method, jsonBody, raw) {
     var headers = {};
-    var t = lsGet(TK);
-    if (t) headers.authorization = "Bearer " + t;
     var payload;
     if (raw) { payload = raw; headers["content-type"] = raw.type || "image/jpeg"; }
     else if (jsonBody) { payload = JSON.stringify(jsonBody); headers["content-type"] = "application/json"; }
-    return fetch(path, { method: method, headers: headers, body: payload })
+    return fetch(path, { credentials: "same-origin", method: method, headers: headers, body: payload })
       .catch(function () { throw new Error("مفيش اتصال بالسيرفر. جرّب تاني."); })
       .then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (data) {
@@ -203,7 +204,7 @@
     btn.disabled = true;
     call(mode === "reg" ? "/api/register" : "/api/login", "POST", b)
       .then(function (d) {
-        lsSet(TK, d.token);
+        
         current = d.user;
         $("f-pass").value = "";
         var role = pending || "rider";
@@ -445,10 +446,8 @@
   }, true);
 
   // لو فيه جلسة صالحة يدخل على طول على آخر وضع استخدمه
-  if (lsGet(TK)) {
-    call("/api/me", "GET").then(function (d) {
-      current = d.user;
-      showMode(lsGet(RK) === "captain" ? "captain" : "rider");
-    }).catch(function () { lsDel(TK); });
-  }
+  call("/api/me", "GET").then(function (d) {
+    current = d.user;
+    showMode(lsGet(RK) === "captain" ? "captain" : "rider");
+  }).catch(function () { lsDel(TK); });
 })();

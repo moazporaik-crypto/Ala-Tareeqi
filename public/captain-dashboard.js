@@ -318,17 +318,13 @@
   `;
   document.head.appendChild(style);
 
-  function token() {
-    try { return localStorage.getItem('ala_token'); }
-    catch (e) { return null; }
-  }
+  function token() { return "cookie-session"; }
 
   function api(path, method, data) {
     var h = {};
-    if (token()) h.authorization = 'Bearer ' + token();
     if (data) h['content-type'] = 'application/json';
 
-    return fetch(path, {
+    return fetch(path, {credentials: "same-origin", 
       method: method || 'GET',
       headers: h,
       body: data ? JSON.stringify(data) : undefined
@@ -517,7 +513,7 @@
 
   function loadCaptainPhoto(avatar) {
     if (!avatar || !token()) return;
-    fetch('/api/captain/photo', {headers:{authorization:'Bearer ' + token()}})
+    fetch('/api/captain/photo', {credentials:"same-origin",headers:{}})
       .then(function(r){ if(!r.ok) return null; return r.blob(); })
       .then(function(blob){
         if(!blob || !/^image\/(jpeg|png|webp)$/.test(blob.type)) return;

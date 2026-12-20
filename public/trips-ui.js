@@ -8,12 +8,11 @@
     if (text != null) n.textContent = text;
     return n;
   }
-  function tok() { try { return localStorage.getItem(TK); } catch (e) { return null; } }
+  function tok() { return "cookie-session"; }
   function call(path, method, body) {
     var h = {};
-    if (tok()) h.authorization = "Bearer " + tok();
     if (body) h["content-type"] = "application/json";
-    return fetch(path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
+    return fetch(path, { credentials: "same-origin", method: method, headers: h, body: body ? JSON.stringify(body) : undefined })
       .catch(function () { throw new Error("مفيش اتصال بالسيرفر."); })
       .then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (d) {
@@ -319,7 +318,7 @@
       var photo = el("img");
       photo.alt = "الصورة الشخصية للكابتن";
       photo.style.cssText = "display:block;width:96px;height:96px;object-fit:cover;border-radius:50%;margin:10px auto";
-      fetch("/api/trips/" + encodeURIComponent(t.id) + "/captain-photo", {headers:{authorization:"Bearer " + (tok() || "")}})
+      fetch("/api/trips/" + encodeURIComponent(t.id) + "/captain-photo", {credentials: "same-origin", headers:{}})
         .then(function(r){if(!r.ok) return null;return r.blob();})
         .then(function(blob){if(!blob || !/^image\/(jpeg|png|webp)$/.test(blob.type)) return;var u=URL.createObjectURL(blob);photo.onload=function(){URL.revokeObjectURL(u);};photo.src=u;avatar.textContent="";avatar.appendChild(photo.cloneNode());})
         .catch(function(){});
