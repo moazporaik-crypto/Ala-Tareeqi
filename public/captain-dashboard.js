@@ -790,7 +790,7 @@
           waitClock.textContent = '+' + String(Math.floor(paidSeconds/60)).padStart(2,'0') + ':' + String(paidSeconds%60).padStart(2,'0');
           waitInfo.textContent = 'رسوم الانتظار حتى الآن: ' + fee + ' جنيه · سعر الدقيقة الحالية ' + Math.ceil(Math.max(1,paid)/5) + ' جنيه';
           waitClock.style.color = '#b45309';
-          if (elapsed >= 600 && !waitBox.querySelector('[data-wait-settle]')) {
+          if (elapsed > 300 && !waitBox.querySelector('[data-wait-settle]')) {
             var settle = node('button','cd-btn red','إنهاء الطلب وتسوية ' + fee + ' جنيه');
             settle.type='button'; settle.setAttribute('data-wait-settle','1');
             settle.addEventListener('click',function(){
