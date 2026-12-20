@@ -398,6 +398,10 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
     const route = `${request.method} ${pathname}`;
+    if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+      const origin = request.headers.get("origin");
+      if (origin && origin !== url.origin) return fail(403, "طلب مرفوض: مصدر غير مسموح.");
+    }
     try {
       if (route === "POST /api/register") return await register(request, env);
       if (route === "POST /api/login") return await login(request, env);

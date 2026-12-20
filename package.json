@@ -1,0 +1,11 @@
+{
+  "name": "ala-tareeqi",
+  "version": "1.1.0",
+  "private": true,
+  "scripts": {
+    "deploy": "bash deploy.sh",
+    "apk": "bash apk/build-apk.sh",
+    "check": "for f in *.js public/*.js; do node --check \"$f\" || exit 1; done && echo OK"
+  },
+  "devDependencies": { "wrangler": "^4" }
+}
