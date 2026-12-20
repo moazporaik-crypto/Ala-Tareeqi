@@ -33,9 +33,9 @@
    let c=t.captain||{},loc=t.captain_location||{};
    let html='<div class="rf-item"><b>'+esc(labels[t.status]||t.status)+'</b><p>الانطلاق: '+esc(t.pickup_text)+'</p><p>الوجهة: '+esc(t.dest_text)+'</p><p>السعر: '+esc(t.price_egp)+' جنيه</p>';
    if(t.status==="accepted"||t.status==="ongoing") html+='<hr><b>الكابتن: '+esc(c.full_name||"تم تعيين كابتن")+'</b><p>السيارة: '+esc(c.car_model||"غير محدد")+' · اللوحة: '+esc(c.car_plate||"غير متاحة")+'</p><p>التقييم: '+esc(c.rating_avg||"جديد")+'</p>'+(c.phone?'<a href="tel:'+encodeURIComponent(c.phone)+'">اتصال بالكابتن</a>':'');
-   html+='</div>';
+   html+='<p id="rf-track-location-state" class="rf-muted">جاري تحديث موقع الكابتن...</p><p id="rf-track-eta" class="rf-muted"></p></div>';
    $("rf-track-info").innerHTML=html;
-   if(window.AlaTripMap && t.pickup_lat!=null && t.dest_lat!=null){let node=$("rf-track-map");window.AlaTripMap.mount(node,t,{stage:t.status==="ongoing"?"trip":"pickup",driverLocation:loc});}
+   if(window.AlaTripMap && t.pickup_lat!=null && t.dest_lat!=null){let node=$("rf-track-map");node._alaLocation=$("rf-track-location-state");node._alaEta=$("rf-track-eta");window.AlaTripMap.mount(node,t,{stage:t.status==="ongoing"?"trip":"pickup",driverLocation:loc});}
   }catch(e){$("rf-track-info").textContent=e.message}}
   $("rf-refresh").onclick=load;await load();
   timer=setInterval(()=>{if(!panel.hidden && $("rf-track-info"))load();else if(panel.hidden&&timer){clearInterval(timer);timer=null;}},10000);
