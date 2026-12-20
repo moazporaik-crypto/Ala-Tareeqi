@@ -77,6 +77,7 @@
     '<form id="a-form" novalidate>' +
     '<label class="a-reg" hidden>الاسم بالكامل<input id="f-name" autocomplete="name"></label>' +
     '<label class="a-reg" hidden>رقم الموبايل<input id="f-phone" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx"></label>' +
+    '<label class="a-reg" hidden>تأكيد الباسورد<input id="f-pass-confirm" type="password" autocomplete="new-password" placeholder="اكتب الباسورد مرة تانية"></label>' +
     '<label>اليوزر<input id="f-user" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="حروف إنجليزي وأرقام"></label>' +
     '<label>الباسورد<input id="f-pass" type="password" autocomplete="current-password" placeholder="8 حروف على الأقل"></label>' +
     '<p class="a-err" id="a-err" role="alert"></p>' +
@@ -109,6 +110,7 @@
     regRows.forEach(function (r) { r.hidden = !reg; });
     $("a-submit").textContent = reg ? "إنشاء الحساب" : "دخول";
     $("f-pass").setAttribute("autocomplete", reg ? "new-password" : "current-password");
+    if ($("f-pass-confirm")) $("f-pass-confirm").closest("label").hidden = !reg;
     $("a-err").textContent = "";
   }
 
@@ -188,6 +190,13 @@
   $("c-menu").addEventListener("click", function () { openAuth("account"); });
   $("c-rider").addEventListener("click", function () { closeAuth(); showMode("rider"); });
 
+  function normalizeDigits(value) {
+    return String(value || "").replace(/[٠-٩۰-۹]/g, function (digit) {
+      var code = digit.charCodeAt(0);
+      return String(code >= 0x06F0 ? code - 0x06F0 : code - 0x0660);
+    });
+  }
+
   $("a-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var err = $("a-err");
@@ -198,7 +207,16 @@
     var b = { username: u, password: p };
     if (mode === "reg") {
       b.full_name = $("f-name").value.trim();
-      b.phone = $("f-phone").value.trim();
+      b.phone = normalizeDigits($("f-phone").value).replace(/[\\s-]/g, "");
+      b.confirm_password = $("f-pass-confirm").value;
+      if (p !== b.confirm_password) {
+        err.textContent = "تأكيد كلمة المرور غير مطابق.";
+        return;
+      }
+      if (!/^01[0-9]{9}$/.test(b.phone)) {
+        err.textContent = "رقم الموبايل لازم يكون مصري من 11 رقم.";
+        return;
+      }
     }
     var btn = $("a-submit");
     btn.disabled = true;
@@ -207,6 +225,7 @@
         
         current = d.user;
         $("f-pass").value = "";
+        if ($("f-pass-confirm")) $("f-pass-confirm").value = "";
         var role = pending || "rider";
         pending = null;
         closeAuth();
