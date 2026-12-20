@@ -764,6 +764,51 @@
     c.appendChild(mapBox);
     if (window.AlaTripMap) window.AlaTripMap.mount(mapBox, t, {stage: !isActive ? 'preview' : (t.status === 'ongoing' ? 'trip' : (t.captain_arrived ? 'preview' : 'pickup')), driverLocation: t.captain_location});
 
+    // عداد انتظار الراكب: خمس دقائق مجانية ثم رسوم تصاعدية.
+    if (t.status === 'accepted' && t.captain_arrived && t.captain_arrived_at) {
+      var waitBox = node('section', 'cd-trip');
+      waitBox.style.cssText = 'margin:14px 0;padding:18px;text-align:center;border:2px solid #159447;border-radius:18px;background:#f0fff5';
+      var waitTitle = node('div', 'cd-meta', 'وقت انتظار الراكب');
+      var waitClock = node('div', 'cd-price', '05:00');
+      waitClock.style.cssText = 'font-size:clamp(34px,9vw,52px);font-weight:900;letter-spacing:2px;margin:8px 0;color:#087b39';
+      var waitInfo = node('div', 'cd-meta', 'أول 5 دقائق مجانية');
+      waitBox.appendChild(waitTitle); waitBox.appendChild(waitClock); waitBox.appendChild(waitInfo);
+      c.appendChild(waitBox);
+      function updateWaitClock() {
+        var raw = String(t.captain_arrived_at || '').replace(' ', 'T');
+        var arrivedMs = Date.parse(raw + (/[zZ]|[+-]\\d\\d:\\d\\d$/.test(raw) ? '' : 'Z'));
+        var elapsed = Math.max(0, Math.floor((Date.now() - arrivedMs) / 1000));
+        var remain = Math.max(0, 300 - elapsed);
+        if (elapsed < 300) {
+          waitClock.textContent = String(Math.floor(remain/60)).padStart(2,'0') + ':' + String(remain%60).padStart(2,'0');
+          waitInfo.textContent = 'متبقي وقت مجاني';
+          waitClock.style.color = '#087b39';
+        } else {
+          var paid = Math.ceil((elapsed - 300) / 60), fee = 0;
+          for (var k=1;k<=paid;k++) fee += Math.ceil(k/5);
+          waitClock.textContent = '+' + String(Math.floor(paid/60)).padStart(2,'0') + ':' + String(paid%60).padStart(2,'0');
+          waitInfo.textContent = 'رسوم الانتظار حتى الآن: ' + fee + ' جنيه · سعر الدقيقة الحالية ' + Math.ceil(Math.max(1,paid)/5) + ' جنيه';
+          waitClock.style.color = '#b45309';
+          if (elapsed >= 600 && !waitBox.querySelector('[data-wait-settle]')) {
+            var settle = node('button','cd-btn red','إنهاء الطلب وتسوية ' + fee + ' جنيه');
+            settle.type='button'; settle.setAttribute('data-wait-settle','1');
+            settle.addEventListener('click',function(){
+              if(!window.confirm('إنهاء الطلب قبل بدء الرحلة وتسوية رسوم انتظار ' + fee + ' جنيه؟ سيتم إضافتها لمحفظتك وخصمها من محفظة الراكب حتى لو أصبح رصيده سالبًا.')) return;
+              settle.disabled=true;
+              api('/api/captain/trips/'+encodeURIComponent(t.id)+'/wait-settle','POST',{})
+                .then(function(x){notice('تمت التسوية بقيمة '+Number(x.fee_egp||0).toFixed(2)+' جنيه.');return refresh();})
+                .catch(function(e){notice(e.message);settle.disabled=false;});
+            });
+            var keep = node('button','cd-btn','الاستمرار في الانتظار');
+            keep.type='button'; keep.addEventListener('click',function(){waitInfo.textContent='مستمر في الانتظار · الرسوم الحالية '+fee+' جنيه';});
+            waitBox.appendChild(settle); waitBox.appendChild(keep);
+          }
+        }
+      }
+      updateWaitClock();
+      var waitTimer = setInterval(function(){ if(!waitBox.isConnected){clearInterval(waitTimer);return;} updateWaitClock(); },1000);
+    }
+
     var actions = node('div', 'cd-actions');
 
     function action(label, act, red) {
