@@ -28,6 +28,14 @@ function json(data, status = 200, extraHeaders = {}) {
 }
 const fail = (status, message) => json({ error: message }, status);
 
+// تحويل الأرقام العربية والفارسية إلى أرقام إنجليزية قبل التحقق والتخزين.
+function normalizeDigits(value) {
+  return String(value || "").replace(/[٠-٩۰-۹]/g, (digit) => {
+    const code = digit.charCodeAt(0);
+    return String(code >= 0x06F0 ? code - 0x06F0 : code - 0x0660);
+  });
+}
+
 async function hashPassword(password, saltBytes) {
   const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
@@ -111,11 +119,13 @@ async function register(request, env) {
   if (!b) return fail(400, "البيانات مش مفهومة.");
   const username = String(b.username || "").trim().toLowerCase();
   const password = String(b.password || "");
+  const confirmPassword = String(b.confirm_password || "");
   const fullName = String(b.full_name || "").trim();
-  const phone = String(b.phone || "").trim();
+  const phone = normalizeDigits(b.phone).replace(/[\\s-]/g, "");
 
   if (!/^[a-z0-9_]{3,30}$/.test(username)) return fail(400, "اليوزر لازم يكون من 3 لـ 30 حرف إنجليزي أو أرقام أو _");
-  if (password.length < 8 || password.length > 128) return fail(400, "الباسورد لازم يكون 8 حروف على الأقل.");
+  if (password.length < 8 || password.length > 128) return fail(400, "الباسورد لازم يكون من 8 إلى 128 حرفًا.");
+  if (password !== confirmPassword) return fail(400, "تأكيد كلمة المرور غير مطابق.");
   if (fullName.length < 2 || fullName.length > 80) return fail(400, "اكتب الاسم بالكامل.");
   if (!/^01[0-9]{9}$/.test(phone)) return fail(400, "رقم الموبايل لازم يكون مصري من 11 رقم.");
 
@@ -128,7 +138,7 @@ async function register(request, env) {
       "INSERT INTO users (id, username, password_hash, password_salt, full_name, phone) VALUES (?, ?, ?, ?, ?, ?)"
     ).bind(id, username, b64u(hash), b64u(salt), fullName, phone).run();
   } catch (e) {
-    if (String(e).includes("UNIQUE")) return fail(409, "اليوزر أو رقم الموبايل مستخدم قبل كده.");
+    if (String(e).includes("UNIQUE")) return fail(409, "اسم المستخدم أو رقم الهاتف مستخدم بالفعل.");
     throw e;
   }
 
