@@ -136,7 +136,8 @@ export async function handleManage(request, env, url, h, uid) {
       const reason = String(b?.reason || "").trim().slice(0,200);
       const r = await env.DB.prepare("UPDATE wallet_withdrawals SET status='rejected', note=COALESCE(?,note), reviewed_by=?, reviewed_at=datetime('now') WHERE id=? AND status='pending'").bind(reason || null, uid, id).run();
       if (!r.meta?.changes) return fail(409, "الطلب اتعالج بالفعل.");
-      await notify(env, req.user_id, "تم رفض طلب السحب", reason || "يمكنك مراجعة الإدارة لمعرفة السبب.");\n      await audit(env,uid,"withdrawal_rejected","withdrawal",id,{amount:req.amount,reason});
+      await notify(env, req.user_id, "تم رفض طلب السحب", reason || "يمكنك مراجعة الإدارة لمعرفة السبب.");
+      await audit(env,uid,"withdrawal_rejected","withdrawal",id,{amount:req.amount,reason});
       return json({ ok: true, status: "rejected" });
     }
     const batch = await env.DB.batch([
@@ -155,7 +156,8 @@ export async function handleManage(request, env, url, h, uid) {
     ]);
     if (!batch?.[0]?.meta?.changes) return fail(409, "الرصيد لم يعد كافيًا لتغطية طلبات السحب المعلقة، أو أن الطلب اتعالج بالفعل.");
     if (!batch?.[1]?.meta?.changes) return fail(409, "تعذر تسجيل خصم السحب؛ راجع حالة الطلب قبل إعادة المحاولة.");
-    await notify(env, req.user_id, "تمت الموافقة على طلب السحب", "تم اعتماد سحب " + req.amount + " جنيه.");\n    await audit(env,uid,"withdrawal_approved","withdrawal",id,{amount:req.amount});
+    await notify(env, req.user_id, "تمت الموافقة على طلب السحب", "تم اعتماد سحب " + req.amount + " جنيه.");
+    await audit(env,uid,"withdrawal_approved","withdrawal",id,{amount:req.amount});
     return json({ ok: true, status: "approved" });
   }
 
@@ -173,7 +175,8 @@ export async function handleManage(request, env, url, h, uid) {
       const reason=String(b?.reason||"تم رفض طلب الشحن بعد المراجعة.").trim().slice(0,200);
       const r=await env.DB.prepare("UPDATE rider_wallet_topups SET status='rejected',reviewed_by=?,reviewed_at=datetime('now'),review_note=? WHERE id=? AND status='pending'").bind(uid,reason,id).run();
       if(!r.meta?.changes) return fail(409,"تمت مراجعة الطلب من قبل.");
-      await notify(env,req.user_id,"تم رفض طلب شحن المحفظة",reason);\n      await audit(env,uid,"topup_rejected","rider_topup",id,{amount:req.amount,reason});
+      await notify(env,req.user_id,"تم رفض طلب شحن المحفظة",reason);
+      await audit(env,uid,"topup_rejected","rider_topup",id,{amount:req.amount,reason});
       return json({ok:true,status:"rejected"});
     }
     const batch=await env.DB.batch([
@@ -181,7 +184,8 @@ export async function handleManage(request, env, url, h, uid) {
       env.DB.prepare("INSERT INTO wallet_ledger (user_id,amount,type,note,created_by) SELECT user_id,amount,'rider_topup','شحن محفظة راكب #'||id,? FROM rider_wallet_topups WHERE id=? AND status='approved' AND reviewed_by=? AND NOT EXISTS (SELECT 1 FROM wallet_ledger WHERE type='rider_topup' AND note='شحن محفظة راكب #'||?)").bind(uid,id,uid,id)
     ]);
     if(!batch?.[0]?.meta?.changes || !batch?.[1]?.meta?.changes) return fail(409,"تعذر اعتماد الشحن أو تم تسجيله بالفعل.");
-    await notify(env,req.user_id,"تم شحن محفظتك بنجاح","تم إضافة "+req.amount+" جنيه إلى محفظتك.");\n    await audit(env,uid,"topup_approved","rider_topup",id,{amount:req.amount});
+    await notify(env,req.user_id,"تم شحن محفظتك بنجاح","تم إضافة "+req.amount+" جنيه إلى محفظتك.");
+    await audit(env,uid,"topup_approved","rider_topup",id,{amount:req.amount});
     return json({ok:true,status:"approved"});
   }
 
@@ -200,7 +204,8 @@ export async function handleManage(request, env, url, h, uid) {
       await env.DB.prepare(
         "UPDATE captain_profiles SET status = 'rejected', reject_reason = ?, reviewed_by = ?, reviewed_at = datetime('now') WHERE user_id = ?"
       ).bind(reason, uid, m[1]).run();
-      await notify(env, m[1], "تم رفض طلبك", reason + " — عدّل البيانات أو المستندات وابعت الطلب تاني.");\n      await audit(env,uid,"captain_rejected","captain",m[1],{reason});
+      await notify(env, m[1], "تم رفض طلبك", reason + " — عدّل البيانات أو المستندات وابعت الطلب تاني.");
+      await audit(env,uid,"captain_rejected","captain",m[1],{reason});
       return json({ ok: true, status: "rejected" });
     }
 
@@ -208,14 +213,16 @@ export async function handleManage(request, env, url, h, uid) {
     if (!Object.prototype.hasOwnProperty.call(CLASSES, cls)) return fail(400, "اختار فئة السيارة.");
     if (m[2] === "class") {
       await env.DB.prepare("UPDATE captain_profiles SET car_class = ? WHERE user_id = ?").bind(cls, m[1]).run();
-      await notify(env, m[1], "اتغيرت فئة سيارتك", "فئتك دلوقتي: " + CLASSES[cls].label);\n      await audit(env,uid,"captain_class_changed","captain",m[1],{car_class:cls});
+      await notify(env, m[1], "اتغيرت فئة سيارتك", "فئتك دلوقتي: " + CLASSES[cls].label);
+      await audit(env,uid,"captain_class_changed","captain",m[1],{car_class:cls});
       return json({ ok: true, car_class: cls });
     }
     if (!prof.submitted_at && prof.status !== "approved") return fail(409, "الكابتن لسه ما بعتش طلبه للمراجعة.");
     await env.DB.prepare(
       "UPDATE captain_profiles SET status = 'approved', car_class = ?, reject_reason = NULL, reviewed_by = ?, reviewed_at = datetime('now') WHERE user_id = ?"
     ).bind(cls, uid, m[1]).run();
-    await audit(env,uid,"captain_approved","captain",m[1],{car_class:cls});\n    await notify(env, m[1], "تم قبولك ككابتن 🎉",
+    await audit(env,uid,"captain_approved","captain",m[1],{car_class:cls});
+    await notify(env, m[1], "تم قبولك ككابتن 🎉",
       "رقمك #" + prof.captain_no + " · فئة سيارتك: " + CLASSES[cls].label + ". فعّل \"متاح\" عشان تستقبل الطلبات.");
     return json({ ok: true, status: "approved", car_class: cls });
   }
