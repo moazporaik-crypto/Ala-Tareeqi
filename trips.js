@@ -1117,7 +1117,6 @@ export async function handleTrips(request, env, url, h) {
               " جنيه، الإجمالي: " + totalFare.toFixed(2) + " جنيه." + paymentText);
           }
         }
-      }
 
       // ===== التراجع ورد العمولة =====
 
