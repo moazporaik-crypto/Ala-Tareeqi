@@ -319,6 +319,17 @@
 
   // ===== ربط عناصر الصفحة =====
   window.AlaMapState = S;
+  // تطبيق مكان محفوظ مباشرة على نقطة الانطلاق أو الوجهة.
+  window.AlaSetTripPoint = function(kind, point) {
+    if ((kind !== "pickup" && kind !== "dest") || !point) return false;
+    var lat = Number(point.lat), lng = Number(point.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !inArea(lat,lng)) return false;
+    S[kind] = {lat:lat,lng:lng,text:String(point.address || point.label || "مكان محفوظ")};
+    label(kind); setMarker(kind); update();
+    var app=document.getElementById("app"); if(app) app.hidden=false;
+    return true;
+  };
+
   window.AlaRestoreTrip = function (trip) {
     if (!trip || !Number.isFinite(Number(trip.pickup_lat)) || !Number.isFinite(Number(trip.pickup_lng)) || !Number.isFinite(Number(trip.dest_lat)) || !Number.isFinite(Number(trip.dest_lng))) return false;
     S.mode = null;

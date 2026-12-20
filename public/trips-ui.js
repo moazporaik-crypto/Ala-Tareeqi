@@ -399,6 +399,16 @@
   var rolePref = null;
   try { rolePref = localStorage.getItem(RK); } catch (e) {}
   if (tok() && rolePref !== "captain") resumeActive();
+  // استعادة حالة الرحلة بعد التنقل أو الرجوع للتبويب، دون الاعتماد على بقاء نافذة التتبع مفتوحة.
+  var activeRecoveryBusy = false;
+  function recoverActiveTrip() {
+    if (!tok() || rolePref === "captain" || activeRecoveryBusy || document.visibilityState === "hidden") return;
+    activeRecoveryBusy = true;
+    call("/api/trips/active", "GET").then(function(d){ if(d.trip && (!tripId || tripId !== d.trip.id)) renderTrip(d.trip); })
+      .catch(function(){}) .then(function(){activeRecoveryBusy=false;});
+  }
+  setInterval(recoverActiveTrip, 15000);
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") recoverActiveTrip(); });
 
   // ===== طلبات الكابتن =====
   var capBody = $("c-body");
