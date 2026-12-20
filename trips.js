@@ -586,6 +586,17 @@ export async function handleTrips(request, env, url, h) {
 
   // ===== الراكب =====
 
+  // إيصال الرحلة المكتملة — لا يعرض إلا لمالك الرحلة أو الكابتن المرتبط بها.
+  if (method === "GET" && (m = pathname.match(new RegExp("^/api/trips/(" + ID + ")/receipt$")))) {
+    const row = await env.DB.prepare(
+      "SELECT t.id,t.status,t.pickup_text,t.dest_text,t.car_type,t.price_egp,t.distance_km,t.duration_minutes,t.payment_method,t.commission_egp,t.created_at,t.updated_at,t.rider_id,t.captain_id,u.full_name AS captain_name " +
+      "FROM trips t LEFT JOIN users u ON u.id=t.captain_id WHERE t.id=? AND (t.rider_id=? OR t.captain_id=?)"
+    ).bind(m[1],uid,uid).first();
+    if (!row) return fail(404,"الإيصال غير موجود في حسابك.");
+    if (row.status !== "completed") return fail(409,"الإيصال متاح بعد اكتمال الرحلة.");
+    return json({receipt:{trip_id:row.id,status:row.status,pickup:row.pickup_text,destination:row.dest_text,car_type:row.car_type,amount_egp:Number(row.price_egp||0),discount_egp:0,distance_km:row.distance_km,duration_minutes:row.duration_minutes,payment_method:row.payment_method||"cash",captain_name:row.captain_name||"—",completed_at:row.updated_at,created_at:row.created_at}});
+  }
+
   if (method === "GET" && pathname === "/api/trips/history") {
     const rows = await env.DB.prepare(
       "SELECT t.id, t.status, t.pickup_text, t.pickup_lat, t.pickup_lng, t.dest_text, t.dest_lat, t.dest_lng, t.car_type, t.price_egp, t.distance_km, t.created_at, t.updated_at, " +
