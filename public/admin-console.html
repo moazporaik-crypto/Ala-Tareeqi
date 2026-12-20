@@ -7,6 +7,43 @@
 <style>
 :root{--g:#087a2e;--gl:#eaf6ed;--bg:#f3f6f3;--card:#fff;--ink:#17231a;--mut:#66736a;--line:#e0e8e1;--red:#c9362b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif}header{background:var(--g);color:#fff;padding:14px max(16px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}header b{font-size:1.2rem}header a,header button{color:#fff;border:1px solid #ffffff88;border-radius:20px;background:transparent;padding:6px 12px;text-decoration:none;font:inherit}.wrap{max-width:1180px;margin:auto;padding:16px}.nav{display:flex;gap:8px;overflow:auto;padding:4px 0 14px}.nav button,.btn{border:0;border-radius:12px;background:var(--gl);color:var(--g);padding:9px 14px;font:inherit;font-weight:700;white-space:nowrap}.nav button.active,.btn.primary{background:var(--g);color:white}.panel,.metric{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}.metric small{color:var(--mut)}.metric strong{display:block;font-size:1.7rem;color:var(--g)}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:white;color:var(--ink);margin:4px 0 10px}textarea{min-height:90px}button{cursor:pointer}button:disabled{opacity:.5}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row input,.row select{flex:1;min-width:150px}.item{border-bottom:1px solid var(--line);padding:12px 2px}.item:last-child{border:0}.muted,small{color:var(--mut)}.pill{display:inline-block;border-radius:20px;padding:2px 9px;background:var(--gl);color:var(--g);font-size:.82rem}.err{color:var(--red)}.hidden{display:none!important}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:650px){.two{grid-template-columns:1fr}.wrap{padding:10px}header{padding:12px}.nav button{font-size:.88rem}}
+
+/* Admin Pro refresh */
+:root{--g:#087a2e;--gl:#eaf6ed;--bg:#f4f7f5;--card:#fff;--ink:#14251a;--mut:#66756b;--line:#dfe8e1;--red:#b42318;--shadow:0 8px 26px rgba(20,50,28,.06)}
+body{background:linear-gradient(180deg,#eef5ef 0,#f7f9f7 260px);min-height:100vh}
+header{position:sticky;top:0;z-index:30;box-shadow:0 4px 18px #082b1418;background:linear-gradient(110deg,#075b25,#0b8738)}
+header b{letter-spacing:.1px}
+.wrap{max-width:1320px;padding:20px}
+.nav{position:sticky;top:66px;z-index:20;background:#f4f7f5ee;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);margin:0 -8px 16px;padding:12px 8px;scrollbar-width:thin}
+.nav button,.btn{border:1px solid #dce9df;box-shadow:0 2px 6px #153d2010;transition:transform .15s,box-shadow .15s}
+.nav button:hover,.btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px #153d2018}
+.nav button.active,.btn.primary{border-color:var(--g);box-shadow:0 5px 14px #087a2e22}
+.panel,.metric{box-shadow:var(--shadow);border-radius:18px;border-color:#e2ebe4}
+.metric{position:relative;overflow:hidden;padding:17px}
+.metric:after{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:#0b8738}
+.metric strong{font-size:1.9rem;line-height:1.4}
+.metric small{font-weight:700}
+input,select,textarea{border-color:#d9e5dc;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#0b8738;box-shadow:0 0 0 3px #0b87381c}
+.item{padding:14px 8px;border-bottom-color:#edf1ed}
+.item:hover{background:#f8fbf8}
+.pill{font-weight:700}
+.tab h3{margin-top:4px}
+#live-map{border:1px solid #dce7de;box-shadow:inset 0 0 0 1px #fff}
+.hidden{display:none!important}
+@media(max-width:650px){
+ .wrap{padding:9px}
+ header{padding:10px 12px;flex-wrap:wrap}
+ header b{font-size:1rem}
+ header .row{gap:5px}
+ header a,header button{font-size:.78rem;padding:5px 9px}
+ .nav{top:58px;margin:0 -9px 12px;padding:9px;gap:6px}
+ .nav button{font-size:.82rem;padding:8px 11px}
+ .metric strong{font-size:1.5rem}
+ .panel{padding:12px}
+ #live-map{height:330px!important}
+}
+
 </style></head>
 <body>
 <header><b>على طريقي · مركز التحكم</b><span class="row"><a href="admin.html">طلبات الكباتن</a><a href="admin-settings.html">الإعدادات</a><button id="logout">خروج</button></span></header>
@@ -62,7 +99,18 @@ async function liveMap(){
   if(!leafletMap){leafletMap=L.map("live-map").setView([31.2,29.9],11);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(leafletMap);mapLayer=L.layerGroup().addTo(leafletMap)}
   mapLayer.clearLayers();let pts=[];
   d.captains.forEach(c=>{const lat=Number(c.captain_lat),lng=Number(c.captain_lng);if(!Number.isFinite(lat)||!Number.isFinite(lng))return;pts.push([lat,lng]);const popup=document.createElement("div");popup.textContent=(c.full_name||"كابتن")+" · #"+(c.captain_no||"—")+" · "+(c.car_class||"");L.marker([lat,lng]).bindPopup(popup).addTo(mapLayer);row(box,c.full_name,"كابتن #"+(c.captain_no||"—")+" · آخر تحديث "+(c.location_updated_at||"غير معروف"))});
-  d.trips.forEach(t=>{if(t.pickup_lat!=null&&t.pickup_lng!=null){const a=[Number(t.pickup_lat),Number(t.pickup_lng)];pts.push(a);L.circleMarker(a,{radius:8,color:"#c36b12"}).bindPopup("رحلة "+t.id+" · "+(status[t.status]||t.status)).addTo(mapLayer)}row(tripsBox,"رحلة "+String(t.id).slice(0,8),`${status[t.status]||t.status} · ${t.rider_name||"راكب"} · ${t.captain_name||"بدون كابتن"}`)});
+  d.trips.forEach(t=>{
+   if(t.pickup_lat!=null&&t.pickup_lng!=null){
+    const a=[Number(t.pickup_lat),Number(t.pickup_lng)];pts.push(a);
+    L.circleMarker(a,{radius:8,color:"#c36b12",fillColor:"#f5a623",fillOpacity:.9}).bindPopup("انطلاق الرحلة "+String(t.id).slice(0,8)+" · "+(status[t.status]||t.status)).addTo(mapLayer);
+    if(t.dest_lat!=null&&t.dest_lng!=null){
+     const dest=[Number(t.dest_lat),Number(t.dest_lng)];pts.push(dest);
+     L.circleMarker(dest,{radius:6,color:"#087a2e",fillColor:"#087a2e",fillOpacity:.8}).bindPopup("وجهة الرحلة "+String(t.id).slice(0,8)).addTo(mapLayer);
+     L.polyline([a,dest],{color:"#087a2e",weight:3,opacity:.55,dashArray:"7 7"}).addTo(mapLayer);
+    }
+   }
+   row(tripsBox,"رحلة "+String(t.id).slice(0,8),`${status[t.status]||t.status} · ${t.rider_name||"راكب"} · ${t.captain_name||"بدون كابتن"}`)
+  });
   if(!d.captains.length)box.append(el("p","لا توجد مواقع كباتن متاحة حاليًا."));if(!d.trips.length)tripsBox.append(el("p","لا توجد رحلات نشطة."));
   if(pts.length)leafletMap.fitBounds(pts,{padding:[25,25],maxZoom:14});$("mapupdated").textContent="آخر تحديث: "+new Date().toLocaleTimeString("ar-EG");setTimeout(()=>leafletMap.invalidateSize(),100);
  }catch(e){error(box,e)}
@@ -74,11 +122,15 @@ async function captains(){
  d.captains.forEach(c=>{const n=row(b,c.full_name,`#${c.captain_no||"—"} · ${c.phone} · ${c.car_model||"—"} · ${c.car_class||"—"} · ${c.status==="approved"?"مقبول":c.status==="pending"?"قيد المراجعة":"مرفوض"} · ${c.is_online?"متصل":"غير متصل"}`);const detail=el("button","ملف الكابتن","btn");detail.onclick=async()=>{try{const x=await api("/api/manage/captain/"+c.user_id);const d=x.captain;n.append(el("div",`الرحلات المكتملة: ${x.stats?.trips||0} · إجمالي الأجرة: ${money(x.stats?.fares)} · التقييم: ${x.stats?.rating_avg||"—"}`,"muted"));(x.documents||[]).forEach(doc=>n.append(el("div",`مستند: ${doc.doc_type} · ${doc.size||0} بايت`,"muted")));(x.ledger||[]).slice(0,5).forEach(w=>n.append(el("div",`${w.type}: ${money(w.amount)} · ${w.note||""}`,"muted")));detail.disabled=true}catch(e){alert(e.message)}};n.append(detail)})
  }catch(e){error(b,e)}
 }
+function displayDate(value){
+ if(!value)return "بدون تحديد";
+ const d=new Date(value);return Number.isNaN(d.getTime())?String(value):d.toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short"});
+}
 async function coupons(){
  const b=$("couponlist");b.textContent="تحميل...";
  try{const d=await api("/api/manage/coupons");b.textContent="";
  if(!d.coupons.length)b.append(el("p","لا توجد كوبونات."));
- d.coupons.forEach(c=>{const n=row(b,c.code+" · "+c.title,`${c.discount_type==="percent"?c.discount_value+"%":money(c.discount_value)} · استخدام ${c.used_count}/${c.usage_limit||"∞"} · ${c.is_active?"فعال":"متوقف"} · ${c.starts_at||"فوري"} → ${c.ends_at||"بدون نهاية"}`);const toggle=el("button",c.is_active?"إيقاف":"تفعيل","btn");toggle.onclick=async()=>{await api("/api/manage/coupons/"+c.id+"/toggle","POST",{});coupons()};const del=el("button","حذف","btn");del.onclick=async()=>{if(confirm("حذف الكوبون؟")){await api("/api/manage/coupons/"+c.id+"/delete","POST",{});coupons()}};n.append(toggle,del)})
+ d.coupons.forEach(c=>{const n=row(b,c.code+" · "+c.title,`${c.discount_type==="percent"?c.discount_value+"%":money(c.discount_value)} · استخدام ${c.used_count}/${c.usage_limit||"∞"} · ${c.is_active?"فعال":"متوقف"} · ${c.starts_at?displayDate(c.starts_at):"فوري"} → ${c.ends_at?displayDate(c.ends_at):"بدون نهاية"}`);const toggle=el("button",c.is_active?"إيقاف":"تفعيل","btn");toggle.onclick=async()=>{await api("/api/manage/coupons/"+c.id+"/toggle","POST",{});coupons()};const del=el("button","حذف","btn");del.onclick=async()=>{if(confirm("حذف الكوبون؟")){await api("/api/manage/coupons/"+c.id+"/delete","POST",{});coupons()}};n.append(toggle,del)})
  }catch(e){error(b,e)}
 }
 $("couponcreate").onclick=async()=>{
@@ -93,7 +145,15 @@ async function exportFinance(){
  }catch(e){alert(e.message)}
 }
 $("nav").onclick=e=>{const btn=e.target.closest("button[data-tab]");if(!btn)return;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===btn));document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$(btn.dataset.tab).classList.remove("hidden");if(btn.dataset.tab==="home")dashboard();if(btn.dataset.tab==="map")liveMap();if(btn.dataset.tab==="captains")captains();if(btn.dataset.tab==="offers")coupons();if(btn.dataset.tab==="trips")trips();if(btn.dataset.tab==="riders")riders();if(btn.dataset.tab==="finance")finance();if(btn.dataset.tab==="support")support();if(btn.dataset.tab==="audit")audit()};
-$("refresh").onclick=()=>dashboard().catch(e=>error($("metrics"),e));$("maprefresh").onclick=()=>liveMap();$("csearch").onclick=captains;$("couponrefresh").onclick=coupons;$("fsearch").onclick=finance;$("fexport").onclick=exportFinance;$("tsearch").onclick=trips;$("rsearch").onclick=riders;$("ssearch").onclick=support;$("aload").onclick=audit;
+$("refresh").onclick=()=>dashboard().catch(e=>error($("metrics"),e));
+let dashboardTimer=null;
+function startDashboardRefresh(){
+ if(dashboardTimer)clearInterval(dashboardTimer);
+ dashboardTimer=setInterval(()=>{const home=$("home");if(home&&!home.classList.contains("hidden")&&!document.hidden)dashboard().catch(e=>error($("metrics"),e))},60000);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){const active=document.querySelector(".nav button.active")?.dataset.tab;if(active==="home")dashboard().catch(e=>error($("metrics"),e));if(active==="map")liveMap().catch(e=>error($("mapcaptains"),e));}});
+startDashboardRefresh();
+setInterval(()=>{const active=document.querySelector(".nav button.active")?.dataset.tab;if(active==="map"&&!document.hidden)liveMap().catch(e=>error($("mapcaptains"),e))},30000);$("maprefresh").onclick=()=>liveMap();$("csearch").onclick=captains;$("couponrefresh").onclick=coupons;$("fsearch").onclick=finance;$("fexport").onclick=exportFinance;$("tsearch").onclick=trips;$("rsearch").onclick=riders;$("ssearch").onclick=support;$("aload").onclick=audit;
 $("send").onclick=async()=>{const b=$("bmsg"),btn=$("send");b.textContent="";if(!confirm("تأكيد إرسال الإشعار إلى الفئة المختارة؟"))return;btn.disabled=true;try{const d=await api("/api/manage/broadcast","POST",{audience:$("aud").value,title:$("bt").value,message:$("bm").value});b.textContent="تم إرسال الإشعار إلى "+d.sent+" مستخدم.";b.className="";$("bt").value="";$("bm").value=""}catch(e){error(b,e)}finally{btn.disabled=false}};
 $("logout").onclick=()=>{localStorage.removeItem("ala_token");location.href="admin.html"};
 (async()=>{try{const d=await api("/api/me");if(!d.user.is_admin)throw Error("الحساب ليس حساب إدارة");$("app").classList.remove("hidden");await dashboard()}catch(e){$("login").classList.remove("hidden");$("login").append(el("p",e.message,"err"),el("a","العودة لتسجيل الدخول"));$("login").lastChild.href="admin.html"}})();
