@@ -206,9 +206,17 @@
     if (!u || !p) { err.textContent = "اكتب اليوزر والباسورد."; return; }
     var b = { username: u, password: p };
     if (mode === "reg") {
-      b.full_name = $("f-name").value.trim();
-      b.phone = normalizeDigits($("f-phone").value).replace(/[\\s-]/g, "");
+      b.full_name = $("f-name").value.trim().replace(/\s+/g, " ");
+      b.phone = normalizeDigits($("f-phone").value).replace(/[\s()-]/g, "");
       b.confirm_password = $("f-pass-confirm").value;
+      if (b.full_name.length < 2 || b.full_name.length > 80) {
+        err.textContent = "اكتب الاسم بالكامل (من حرفين إلى 80 حرفًا).";
+        return;
+      }
+      if (p.length < 8 || p.length > 128) {
+        err.textContent = "الباسورد لازم يكون من 8 إلى 128 حرفًا.";
+        return;
+      }
       if (p !== b.confirm_password) {
         err.textContent = "تأكيد كلمة المرور غير مطابق.";
         return;
