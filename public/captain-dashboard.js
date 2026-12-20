@@ -754,8 +754,8 @@
       (t.minutes || '—') + ' دقيقة · ' + ({economy:'اقتصادي',vip:'VIP',family:'عائلي',scooter:'سكوتر'}[t.car_type] || t.car_type || '')
     ));
     if (isActive && t.status !== 'requested') {
-      c.appendChild(node('div', 'cd-price', 'صافي مستحقاتك: ' + money(t.net_price_egp)));
-      c.appendChild(node('div', 'cd-meta', 'المبلغ الذي يستلمه الكابتن نقدًا من الراكب: ' + money(t.gross_price_egp || t.price_egp) + ' · عمولة المنصة: ' + money(t.commission_egp)));
+      c.appendChild(node('div', 'cd-price', 'إجمالي مستحقاتك: ' + money(t.net_price_egp)));
+      c.appendChild(node('div', 'cd-meta', 'أجرة الرحلة الأساسية: ' + money(t.gross_price_egp || t.price_egp) + ' · رسوم الانتظار المضافة للمحفظة: ' + money(t.waiting_fee_egp) + ' · عمولة المنصة: ' + money(t.commission_egp)));
     } else {
       c.appendChild(node('div', 'cd-price', 'صافي مستحقاتك بعد العمولة: ' + money(t.net_price_egp)));
       c.appendChild(node('div', 'cd-meta', 'سعر الراكب: ' + money(t.gross_price_egp || t.price_egp) + ' · عمولة المنصة: ' + money(t.commission_egp)));
@@ -784,9 +784,10 @@
           waitInfo.textContent = 'متبقي وقت مجاني';
           waitClock.style.color = '#087b39';
         } else {
-          var paid = Math.ceil((elapsed - 300) / 60), fee = 0;
+          var paidSeconds = elapsed - 300;
+          var paid = Math.ceil(paidSeconds / 60), fee = 0;
           for (var k=1;k<=paid;k++) fee += Math.ceil(k/5);
-          waitClock.textContent = '+' + String(Math.floor(paid/60)).padStart(2,'0') + ':' + String(paid%60).padStart(2,'0');
+          waitClock.textContent = '+' + String(Math.floor(paidSeconds/60)).padStart(2,'0') + ':' + String(paidSeconds%60).padStart(2,'0');
           waitInfo.textContent = 'رسوم الانتظار حتى الآن: ' + fee + ' جنيه · سعر الدقيقة الحالية ' + Math.ceil(Math.max(1,paid)/5) + ' جنيه';
           waitClock.style.color = '#b45309';
           if (elapsed >= 600 && !waitBox.querySelector('[data-wait-settle]')) {
