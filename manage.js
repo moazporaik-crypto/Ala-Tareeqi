@@ -342,6 +342,48 @@ export async function handleManage(request, env, url, h, uid) {
     return json({ok:true,sent:list.length});
   }
 
+
+  // ===== خريطة التشغيل: مواقع الكباتن والرحلات الجارية =====
+  if (method === "GET" && pathname === "/api/manage/live-map") {
+    const [captains, trips] = await Promise.all([
+      env.DB.prepare("SELECT cp.user_id,cp.captain_no,cp.is_online,cp.captain_lat,cp.captain_lng,cp.location_updated_at,cp.car_class,u.full_name,u.phone FROM captain_profiles cp JOIN users u ON u.id=cp.user_id WHERE cp.status='approved' AND cp.is_online=1 AND cp.captain_lat IS NOT NULL AND cp.captain_lng IS NOT NULL ORDER BY cp.location_updated_at DESC LIMIT 500").all(),
+      env.DB.prepare("SELECT t.id,t.status,t.pickup_text,t.dest_text,t.pickup_lat,t.pickup_lng,t.dest_lat,t.dest_lng,t.price_egp,r.full_name AS rider_name,c.full_name AS captain_name FROM trips t JOIN users r ON r.id=t.rider_id LEFT JOIN users c ON c.id=t.captain_id WHERE t.status IN ('accepted','ongoing') ORDER BY t.updated_at DESC LIMIT 300").all()
+    ]);
+    return json({captains:captains.results||[],trips:trips.results||[]});
+  }
+
+  // ===== إدارة العروض والكوبونات =====
+  if (method === "GET" && pathname === "/api/manage/coupons") {
+    const rows = await env.DB.prepare("SELECT id,code,title,discount_type,discount_value,max_discount,min_trip_value,usage_limit,used_count,starts_at,ends_at,is_active,created_at FROM promo_coupons ORDER BY created_at DESC LIMIT 200").all();
+    return json({coupons:rows.results||[]});
+  }
+  if (method === "POST" && pathname === "/api/manage/coupons") {
+    const b=await readJson(request), code=String(b?.code||"").trim().toUpperCase().replace(/[^A-Z0-9_-]/g,"").slice(0,24);
+    const title=String(b?.title||"").trim().slice(0,80), type=String(b?.discount_type||"percent");
+    const value=Number(b?.discount_value), max=Number(b?.max_discount||0), min=Number(b?.min_trip_value||0), limit=Number(b?.usage_limit||0);
+    if(code.length<3||title.length<2) return fail(400,"اكتب كودًا من 3 أحرف على الأقل واسمًا للعرض.");
+    if(!["percent","fixed"].includes(type)||!Number.isFinite(value)||value<=0||(type==="percent"&&value>100)||(type==="fixed"&&value>10000)) return fail(400,"قيمة الخصم غير صحيحة.");
+    if(![max,min,limit].every(Number.isFinite)||max<0||min<0||limit<0) return fail(400,"حدود العرض غير صحيحة.");
+    const starts=String(b?.starts_at||"").trim()||null, ends=String(b?.ends_at||"").trim()||null;
+    if(starts&&ends&&starts>=ends) return fail(400,"تاريخ نهاية العرض يجب أن يكون بعد بدايته.");
+    const id=crypto.randomUUID();
+    try {
+      await env.DB.prepare("INSERT INTO promo_coupons (id,code,title,discount_type,discount_value,max_discount,min_trip_value,usage_limit,starts_at,ends_at,is_active,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(id,code,title,type,value,max,min,limit,starts,ends,b?.is_active===false?0:1,uid).run();
+    } catch(e) { if(String(e).includes("UNIQUE")) return fail(409,"كود العرض مستخدم بالفعل."); throw e; }
+    await audit(env,uid,"coupon_created","coupon",id,{code,title});
+    return json({ok:true,id});
+  }
+  if (method === "POST" && (m=pathname.match(new RegExp("^/api/manage/coupons/("+UUID+")/(toggle|delete)$")))) {
+    const id=m[1], action=m[2];
+    const row=await env.DB.prepare("SELECT id,code FROM promo_coupons WHERE id=?").bind(id).first();
+    if(!row) return fail(404,"العرض غير موجود.");
+    if(action==="toggle") await env.DB.prepare("UPDATE promo_coupons SET is_active=CASE WHEN is_active=1 THEN 0 ELSE 1 END WHERE id=?").bind(id).run();
+    else await env.DB.prepare("DELETE FROM promo_coupons WHERE id=?").bind(id).run();
+    await audit(env,uid,action==="toggle"?"coupon_toggled":"coupon_deleted","coupon",id,{code:row.code});
+    return json({ok:true});
+  }
+
   if (method === "GET" && pathname === "/api/manage/audit") {
     try {
       const rows=await env.DB.prepare("SELECT a.id,a.action,a.target_type,a.target_id,a.details,a.created_at,u.full_name AS admin_name FROM admin_audit_log a LEFT JOIN users u ON u.id=a.admin_id ORDER BY a.id DESC LIMIT 100").all();
