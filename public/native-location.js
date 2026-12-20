@@ -6,6 +6,8 @@
   if (!plugin) return;
   var watcherId = null, lastSent = 0;
   function send(loc) {
+    // في الواجهة المفتوحة صفحة الكابتن هي اللي بتبعت الموقع، فهنا بنبعت وقت الخلفية بس عشان ما نضاعفش الكتابة في القاعدة.
+    if (!document.hidden) return;
     var now = Date.now();
     if (now - lastSent < 4000) return;
     lastSent = now;
