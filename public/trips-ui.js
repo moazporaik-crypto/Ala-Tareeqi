@@ -114,10 +114,33 @@
     '<div class="t-card"><div class="t-top"><div class="t-brand">على طريقي</div><div class="t-sub" id="t-head"></div></div>' +
     '<div class="t-body" id="t-body" aria-live="polite"></div></div>';
   document.body.appendChild(panel);
+  var resumeTripButton = el("button", "t-btn alt", "العودة إلى الرحلة الحالية");
+  resumeTripButton.id = "t-resume-trip";
+  resumeTripButton.type = "button";
+  resumeTripButton.hidden = true;
+  resumeTripButton.style.cssText = "position:fixed;z-index:44;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:16px;right:16px;max-width:408px;margin:0 auto;box-shadow:0 4px 18px #0003";
+  document.body.appendChild(resumeTripButton);
   var tripId = null, timer = null, paymentAcknowledgedTripId = null;
 
   function stopPoll() { if (timer) { clearInterval(timer); timer = null; } }
-  function closePanel() { stopPoll(); panel.hidden = true; tripId = null; }
+  function closePanel() {
+    stopPoll();
+    panel.hidden = true;
+    resumeTripButton.hidden = true;
+    tripId = null;
+  }
+  function minimizeTripPanel() {
+    panel.hidden = true;
+    resumeTripButton.hidden = !tripId;
+    stopPoll();
+  }
+  resumeTripButton.onclick = function () {
+    if (!tripId) { resumeActive(); return; }
+    panel.hidden = false;
+    resumeTripButton.hidden = true;
+    refresh();
+    if (!timer) timer = setInterval(refresh, 4000);
+  };
   function refresh() {
     if (!tripId) return;
     call("/api/trips/" + tripId, "GET").then(function (d) { renderTrip(d.trip); })
@@ -129,6 +152,7 @@
   function renderTrip(t) {
     tripId = t.id;
     panel.hidden = false;
+    resumeTripButton.hidden = true;
     panel.classList.toggle("t-is-picker", t.status === "requested" && !t.rider_approved);
     $("t-head").textContent = (t.status === "accepted" && t.captain_arrived) ? "الكابتن وصل لمكانك" : (HEAD[t.status] || "");
     var b = $("t-body");
@@ -267,9 +291,19 @@
           .catch(function (ex) { er.textContent = ex.message; cancel.disabled = false; refresh(); });
       };
       b.appendChild(cancel);
+      if (t.status === "accepted") {
+        var leaveAccepted = el("button", "t-btn alt", "العودة للرئيسية بدون إلغاء الرحلة");
+        leaveAccepted.type = "button";
+        leaveAccepted.onclick = minimizeTripPanel;
+        b.appendChild(leaveAccepted);
+      }
       b.appendChild(er);
       if (!timer) timer = setInterval(refresh, 4000);
     } else if (t.status === "ongoing") {
+      var leaveOngoing = el("button", "t-btn alt", "الخروج للشاشة الرئيسية (الرحلة مستمرة)");
+      leaveOngoing.type = "button";
+      leaveOngoing.onclick = minimizeTripPanel;
+      b.appendChild(leaveOngoing);
       if (!timer) timer = setInterval(refresh, 4000);
     } else {
       stopPoll();
