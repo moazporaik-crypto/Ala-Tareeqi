@@ -297,8 +297,12 @@
   #cap .cd-notification{background:#fff;border:1px solid #dce7df;border-radius:14px;padding:13px;margin-bottom:9px}
   #cap .cd-notification b{display:block;color:#075d27}
   #cap .cd-notification small{display:block;color:#68766c;margin-top:5px}
-  #cap .cd-sub-action{width:100%;border:1px solid #08752b;border-radius:14px;background:#fff;color:#075d27;padding:12px;font:800 15px Cairo;margin:8px 0}
+  #cap .cd-sub-action{width:100%;max-width:100%;min-width:0;box-sizing:border-box;display:block;white-space:normal;overflow-wrap:anywhere;word-break:break-word;text-align:center;border:1px solid #08752b;border-radius:14px;background:#fff;color:#075d27;padding:12px;font:800 15px/1.65 Cairo;margin:8px 0}
   #cap .cd-sub-action.primary{background:#08752b;color:#fff}
+  #cap .cd-profile-list{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;direction:rtl}
+  #cap .cd-profile-list>p{margin:0 0 12px;line-height:1.8;overflow-wrap:anywhere;word-break:break-word}
+  #cap .cd-profile-list>a{width:100%;max-width:100%;min-width:0;box-sizing:border-box;display:block;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.7;text-align:center}
+
 
 
   #cap .cd-insight{padding:14px;margin:12px;background:#fff;border:1px solid #dce9df;border-radius:18px;box-shadow:0 4px 14px #173c2410}
