@@ -489,10 +489,10 @@
     loadMe();
 
     if (poll) clearInterval(poll);
-    poll = setInterval(refresh, 4000);
+    poll = setInterval(function(){ if (document.hidden && ((window.__alaTick = (window.__alaTick||0) + 1) % 4)) return; refresh(); }, 4000);
   }
 
-  window.addEventListener('pagehide', stopLocationSharing);
+  window.addEventListener('pagehide', function(){ if(!window.AlaNative) stopLocationSharing(); });
 
   function loadMe() {
     api('/api/me').then(function (d) {
@@ -530,6 +530,7 @@
   }
 
   function startLocationSharing() {
+    if (window.AlaNative) window.AlaNative.start();
     if (!navigator.geolocation || gpsTimer !== null) return;
     function sendPosition() {
       if (!online || gpsSending) return;
@@ -583,6 +584,7 @@
     gpsTimer = setInterval(sendPosition, 5000);
   }
   function stopLocationSharing() {
+    if (window.AlaNative) window.AlaNative.stop();
     if(gpsTimer!==null){clearInterval(gpsTimer);gpsTimer=null;}
     gpsSending = false;
   }
@@ -1210,7 +1212,7 @@
 
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && document.getElementById('cd-trips') && !poll) {
-      poll = setInterval(refresh, 4000);
+      poll = setInterval(function(){ if (document.hidden && ((window.__alaTick = (window.__alaTick||0) + 1) % 4)) return; refresh(); }, 4000);
     }
   });
 

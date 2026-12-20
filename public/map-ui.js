@@ -370,7 +370,7 @@
     loadLeaflet(function () {
       ensureMap();
       setTimeout(function () { if (map) { map.invalidateSize(); loadCaptains(); } }, 60);
-      if (!nearbyTimer) nearbyTimer = setInterval(function(){ if(!app.hidden) loadCaptains(); }, 5000);
+      if (!nearbyTimer) nearbyTimer = setInterval(function(){ if(!app.hidden && !document.hidden) loadCaptains(); }, 5000);
     });
   }
   new MutationObserver(onShow).observe(app, { attributes: true, attributeFilter: ["hidden"] });

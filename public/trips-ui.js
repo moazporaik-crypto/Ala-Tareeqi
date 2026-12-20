@@ -140,7 +140,7 @@
     panel.hidden = false;
     resumeTripButton.hidden = true;
     refresh();
-    if (tripId && !timer) timer = setInterval(refresh, 4000);
+    if (tripId && !timer) timer = setInterval(function(){ if (document.hidden && ((window.__alaTick = (window.__alaTick||0) + 1) % 4)) return; refresh(); }, 4000);
   };
   function refresh() {
     if (!tripId) return;
@@ -246,7 +246,7 @@
         };
         footer.appendChild(confirm); optionsBox.appendChild(footer);
       }).catch(function(ex) { optionsBox.textContent = ""; pickerError.textContent = ex.message; });
-      if (!timer) timer = setInterval(refresh, 7000);
+      if (!timer) timer = setInterval(function(){ if (document.hidden && ((window.__alaTick = (window.__alaTick||0) + 1) % 4)) return; refresh(); }, 7000);
     }
     if (t.status === "requested" && t.rider_approved) {
       b.appendChild(el("p", "t-note", "تم إرسال اختيارك للكابتن. في انتظار تأكيده..."));
@@ -340,9 +340,9 @@
       };
       b.appendChild(cancel);
       b.appendChild(er);
-      if (!timer) timer = setInterval(refresh, 4000);
+      if (!timer) timer = setInterval(function(){ if (document.hidden && ((window.__alaTick = (window.__alaTick||0) + 1) % 4)) return; refresh(); }, 4000);
     } else if (t.status === "ongoing") {
-      if (!timer) timer = setInterval(refresh, 4000);
+      if (!timer) timer = setInterval(function(){ if (document.hidden && ((window.__alaTick = (window.__alaTick||0) + 1) % 4)) return; refresh(); }, 4000);
     } else {
       stopPoll();
       if (t.status === "completed" && paymentAcknowledgedTripId !== t.id) {
