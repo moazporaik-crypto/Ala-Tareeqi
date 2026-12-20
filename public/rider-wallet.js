@@ -25,7 +25,7 @@
     b.appendChild(el('div','rw-section','حالة طلبات الشحن'));
     var requests=d.topup_requests||d.pending_topups||[];
     if(!requests.length)b.appendChild(el('p','rw-empty','لا توجد طلبات شحن سابقة.'));
-    requests.forEach(function(x){var q=el('div','rw-pending');var st={pending:'قيد المراجعة',approved:'تم الاعتماد وإضافة الرصيد',rejected:'مرفوض'}[x.status]||x.status;q.textContent=money(x.amount)+' · '+(x.channel==='cash'?'نقدي':'تحويل')+' · '+st+(x.review_note?' · '+x.review_note:'');b.appendChild(q);});
+    requests.forEach(function(x){var q=el('div','rw-pending');var st={pending:'قيد المراجعة',approved:'تم الاعتماد وإضافة الرصيد',rejected:'مرفوض'}[x.status]||'حالة غير معروفة';q.textContent=money(x.amount)+' · '+(x.channel==='cash'?'نقدي':'تحويل')+' · '+st+(x.created_at?' · '+date(x.created_at):'')+(x.review_note?' · ملاحظة الإدارة: '+x.review_note:'');b.appendChild(q);});
     b.appendChild(el('div','rw-section','سجل المعاملات'));
     if(!(d.movements||[]).length)b.appendChild(el('p','rw-empty','لا توجد معاملات مسجلة حتى الآن.'));
     (d.movements||[]).forEach(function(x){var q=el('div','rw-item'),line=el('div','rw-line');line.appendChild(el('b',null,label(x.type)));line.appendChild(el('strong',Number(x.amount)>=0?'rw-plus':'rw-minus',(Number(x.amount)>0?'+':'')+money(x.amount)));q.appendChild(line);q.appendChild(el('div','rw-muted',(x.note||'')+' · '+date(x.created_at)));b.appendChild(q);});

@@ -274,6 +274,9 @@
       liveRoute.appendChild(pickupPoint);
       liveRoute.appendChild(destPoint);
       liveCard.appendChild(liveRoute);
+      var stageBar=el("div");stageBar.style.cssText="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:12px";
+      [["accepted","الكابتن بالطريق"],["arrived","وصل"],["ongoing","بدأت"]].forEach(function(stage,i){var done=(i===0)||(i===1&&t.captain_arrived)||(i===2&&t.status==="ongoing");var cell=el("div",null,stage[1]);cell.style.cssText="text-align:center;font-size:.72rem;padding:7px 3px;border-radius:8px;background:"+(done?"#dff3e5":"var(--line)")+";color:"+(done?"#087b35":"var(--mut)")+";font-weight:800";stageBar.appendChild(cell);});liveCard.appendChild(stageBar);
+      var sosNow=el("button","t-btn red","طلب مساعدة طارئة SOS");sosNow.type="button";sosNow.onclick=async function(){if(!confirm("تأكيد إرسال طلب مساعدة طارئ؟"))return;sosNow.disabled=true;sosNow.textContent="جاري إرسال البلاغ...";try{var coords=await new Promise(function(resolve){if(!navigator.geolocation)return resolve(null);navigator.geolocation.getCurrentPosition(function(pos){resolve(pos.coords)},function(){resolve(null)},{timeout:5000});});var result=await call("/api/rider/sos","POST",{lat:coords&&coords.latitude,lng:coords&&coords.longitude,message:"طلب مساعدة أثناء الرحلة النشطة"});sosNow.textContent="تم تسجيل البلاغ رقم "+(result.alert_id||"—");}catch(err){sosNow.textContent=err.message;sosNow.disabled=false;}};liveCard.appendChild(sosNow);
       var safetyShortcut = el("button", "t-btn alt", "مركز الأمان ومشاركة الرحلة"); safetyShortcut.type = "button";
       safetyShortcut.onclick = function(){ var safetyNav=document.getElementById("rider-account-nav"); if(safetyNav) safetyNav.click(); setTimeout(function(){var btn=document.getElementById("rf-safety");if(btn)btn.click();},80); };
       liveCard.appendChild(safetyShortcut);

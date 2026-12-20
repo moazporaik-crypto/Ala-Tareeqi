@@ -42,7 +42,8 @@
     ".h-empty{color:var(--mut);text-align:center;padding:36px 0}.h-err{color:#d93025;text-align:center;padding:20px 0}" +
     ".h-open{display:block;width:100%;font:inherit;font-weight:800;color:var(--g);background:var(--gl);border:0;border-radius:999px;padding:10px;cursor:pointer;margin-top:14px}" +
     ".h-repeat{display:block;width:100%;font:inherit;font-weight:800;color:#fff;background:var(--g);border:0;border-radius:999px;padding:10px;cursor:pointer;margin-top:9px}" +
-    ".h-receipt{display:block;width:100%;font:inherit;font-weight:800;color:var(--g);background:var(--gl);border:0;border-radius:999px;padding:10px;cursor:pointer;margin-top:8px}";
+    ".h-receipt{display:block;width:100%;font:inherit;font-weight:800;color:var(--g);background:var(--gl);border:0;border-radius:999px;padding:10px;cursor:pointer;margin-top:8px}" +
+    ".h-filters{display:flex;gap:7px;margin:0 0 14px;flex-wrap:wrap}.h-filter{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:8px 13px;font:inherit}.h-filter.active{background:var(--g);color:#fff;border-color:var(--g)}.h-rate{display:flex;gap:6px;margin-top:8px}.h-rate button{border:1px solid var(--line);background:var(--gl);border-radius:9px;padding:8px;flex:1;font:inherit}";
   document.head.appendChild(st);
 
   var panel = el("div");
@@ -65,7 +66,8 @@
     var c = el("div", "h-item");
     var l1 = el("div", "h-line");
     l1.appendChild(el("span", "h-date", fmt(t.status === "completed" ? t.updated_at : t.created_at)));
-    l1.appendChild(el("span", "h-badge" + (t.status === "cancelled" ? " red" : ""), t.status === "completed" ? "مكتملة" : "ملغية"));
+    var statusLabel = {completed:"مكتملة",cancelled:"ملغية",requested:"بانتظار كابتن",accepted:"تم قبولها",ongoing:"جارية"}[t.status] || "غير معروفة";
+    l1.appendChild(el("span", "h-badge" + (t.status === "cancelled" ? " red" : ""), statusLabel));
     c.appendChild(l1);
     c.appendChild(el("div", "h-route", t.pickup_text + " ← " + t.dest_text));
     var meta = (TYPE_LBL[t.car_type] || t.car_type) + " · " + t.price_egp + " ج.م";
@@ -80,6 +82,11 @@
           .catch(function(e){ alert(e.message); }).then(function(){ receiptBtn.disabled = false; receiptBtn.textContent = "عرض إيصال الرحلة"; });
       }; c.appendChild(receiptBtn);
     }
+    if (role === "rider" && t.status === "completed" && !t.rating) {
+      var rateBox=el("div","h-rate");
+      for(var score=1;score<=5;score++){(function(v){var rb=el("button",null,"★ "+v);rb.type="button";rb.onclick=function(){var comment=prompt("تعليق اختياري على الرحلة:")||"";rb.disabled=true;fetch("/api/trips/"+encodeURIComponent(t.id)+"/rate",{method:"POST",headers:{authorization:"Bearer "+tok(),"content-type":"application/json"},body:JSON.stringify({rating:v,comment:comment})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||"تعذر حفظ التقييم");alert("شكرًا لتقييمك!");rb.parentNode.textContent="تم تقييم الرحلة: "+v+"/5";});}).catch(function(e){alert(e.message);rb.disabled=false;});};rateBox.appendChild(rb);})(score);}
+      c.appendChild(rateBox);
+    } else if(role === "rider" && t.status === "completed") { c.appendChild(el("div","h-meta","تقييمك: "+t.rating+"/5 ⭐")); }
     if (role === "rider" && t.pickup_lat != null && t.pickup_lng != null && t.dest_lat != null && t.dest_lng != null) {
       var repeat=el("button","h-repeat","إعادة نفس الرحلة"); repeat.type="button";
       repeat.addEventListener("click",function(){
@@ -116,8 +123,13 @@
       sum.appendChild(e);
       b.appendChild(sum);
     }
-    if (!d.trips.length) { b.appendChild(el("p", "h-empty", "لسه معندكش رحلات هنا.")); return; }
-    d.trips.forEach(function (t) { b.appendChild(item(t, role)); });
+    if(role === "rider"){
+      var filters=el("div","h-filters"), current=panel._historyFilter||"all";
+      [["all","الكل"],["completed","مكتملة"],["cancelled","ملغية"]].forEach(function(f){var bt=el("button","h-filter"+(current===f[0]?" active":""),f[1]);bt.type="button";bt.onclick=function(){panel._historyFilter=f[0];render(role,d);};filters.appendChild(bt);});b.appendChild(filters);
+    }
+    var trips=d.trips||[]; if(role==="rider" && panel._historyFilter && panel._historyFilter!=="all")trips=trips.filter(function(t){return t.status===panel._historyFilter;});
+    if (!trips.length) { b.appendChild(el("p", "h-empty", "مفيش رحلات في التصنيف ده.")); return; }
+    trips.forEach(function (t) { b.appendChild(item(t, role)); });
   }
 
   function open(role) {
