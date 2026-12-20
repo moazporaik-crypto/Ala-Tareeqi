@@ -17,3 +17,7 @@ CREATE TABLE IF NOT EXISTS login_failures (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_login_failures_lookup ON login_failures(username, ip, created_at);
+
+-- فهارس لتسريع حدود محاولات الدخول حسب اسم المستخدم وعنوان IP.
+CREATE INDEX IF NOT EXISTS idx_login_failures_username_time ON login_failures(username, created_at);
+CREATE INDEX IF NOT EXISTS idx_login_failures_ip_time ON login_failures(ip, created_at);

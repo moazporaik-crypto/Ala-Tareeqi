@@ -4,6 +4,9 @@ const enc = new TextEncoder();
 const TOKEN_DAYS = 7;
 const LOGIN_WINDOW_MINUTES = 15;
 const LOGIN_MAX_FAILURES = 8;
+const LOGIN_IP_MAX_FAILURES = 30;
+const LOGIN_CLEANUP_DAYS = 2;
+const SESSION_COOKIE = "__Host-ala_session";
 const PBKDF2_ITERATIONS = 100000; // أقصى قيمة بتسمح بها Workers
 
 const b64u = (buf) =>
@@ -12,13 +15,14 @@ const b64u = (buf) =>
 const fromB64u = (s) =>
   Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-function json(data, status = 200) {
+function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
+      ...extraHeaders,
     },
   });
 }
@@ -64,6 +68,16 @@ async function verifyToken(token, secret) {
   }
 }
 
+function sessionCookie(token) {
+  return `${SESSION_COOKIE}=${token}; Path=/; Max-Age=${TOKEN_DAYS * 86400}; HttpOnly; Secure; SameSite=Lax`;
+}
+function clearSessionCookie() {
+  return `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+}
+function withSession(data, token, status = 200) {
+  return json(data, status, { "set-cookie": sessionCookie(token) });
+}
+
 async function createSession(env, userId) {
   const sid = crypto.randomUUID();
   const exp = Math.floor(Date.now() / 1000) + TOKEN_DAYS * 86400;
@@ -74,8 +88,9 @@ async function createSession(env, userId) {
 }
 
 async function sessionPayload(request, env) {
-  const auth = request.headers.get("authorization") || "";
-  const payload = await verifyToken(auth.replace(/^Bearer\s+/i, ""), env.JWT_SECRET);
+  const cookie = request.headers.get("cookie") || "";
+  const sessionPair = cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(SESSION_COOKIE + "="));
+  const payload = await verifyToken(sessionPair ? sessionPair.slice(SESSION_COOKIE.length + 1) : "", env.JWT_SECRET);
   if (!payload || !payload.sid) return null;
   const session = await env.DB.prepare(
     "SELECT id FROM auth_sessions WHERE id=? AND user_id=? AND revoked_at IS NULL AND expires_at > datetime('now')"
@@ -118,7 +133,7 @@ async function register(request, env) {
   }
 
   const token = await createSession(env, id);
-  return json({ token, user: { id, username, full_name: fullName, phone } }, 201);
+  return withSession({ user: { id, username, full_name: fullName, phone } }, token, 201);
 }
 
 async function login(request, env) {
@@ -127,10 +142,15 @@ async function login(request, env) {
   const username = String(b.username || "").trim().toLowerCase();
   const password = String(b.password || "");
   const ip = String(request.headers.get("CF-Connecting-IP") || "unknown").slice(0, 64);
+  // تنظيف السجلات القديمة حتى لا يتضخم الجدول مع الوقت.
+  await env.DB.prepare("DELETE FROM login_failures WHERE created_at < datetime('now', ?)").bind("-" + LOGIN_CLEANUP_DAYS + " days").run();
   const attempts = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM login_failures WHERE username=? AND ip=? AND created_at >= datetime('now', ?)"
-  ).bind(username, ip, "-" + LOGIN_WINDOW_MINUTES + " minutes").first();
-  if (Number(attempts?.n || 0) >= LOGIN_MAX_FAILURES) {
+    "SELECT COUNT(*) AS n FROM login_failures WHERE username=? AND created_at >= datetime('now', ?)"
+  ).bind(username, "-" + LOGIN_WINDOW_MINUTES + " minutes").first();
+  const ipAttempts = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM login_failures WHERE ip=? AND created_at >= datetime('now', ?)"
+  ).bind(ip, "-" + LOGIN_WINDOW_MINUTES + " minutes").first();
+  if (Number(attempts?.n || 0) >= LOGIN_MAX_FAILURES || Number(ipAttempts?.n || 0) >= LOGIN_IP_MAX_FAILURES) {
     return fail(429, "محاولات دخول كتير. استنى 15 دقيقة وجرب تاني.");
   }
 
@@ -147,10 +167,9 @@ async function login(request, env) {
   }
   await env.DB.prepare("DELETE FROM login_failures WHERE username=? AND ip=?").bind(username, ip).run();
   const token = await createSession(env, row.id);
-  return json({
-    token,
+  return withSession({
     user: { id: row.id, username: row.username, full_name: row.full_name, phone: row.phone, is_admin: !!row.is_admin },
-  });
+  }, token);
 }
 
 async function me(request, env) {
@@ -375,7 +394,7 @@ export default {
       if (route === "POST /api/logout") {
         const payload = await sessionPayload(request, env);
         if (payload) await env.DB.prepare("UPDATE auth_sessions SET revoked_at=datetime('now') WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(payload.sid, payload.sub).run();
-        return json({ ok: true });
+        return json({ ok: true }, 200, { "set-cookie": clearSessionCookie() });
       }
       if (route === "GET /api/me") return await me(request, env);
       if (route === "POST /api/captain/profile") return await captainProfile(request, env);
