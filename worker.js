@@ -120,8 +120,8 @@ async function register(request, env) {
   const username = String(b.username || "").trim().toLowerCase();
   const password = String(b.password || "");
   const confirmPassword = String(b.confirm_password || "");
-  const fullName = String(b.full_name || "").trim();
-  const phone = normalizeDigits(b.phone).replace(/[\\s-]/g, "");
+  const fullName = String(b.full_name || "").trim().replace(/\s+/g, " ");
+  const phone = normalizeDigits(b.phone).replace(/[\s()-]/g, "");
 
   if (!/^[a-z0-9_]{3,30}$/.test(username)) return fail(400, "اليوزر لازم يكون من 3 لـ 30 حرف إنجليزي أو أرقام أو _");
   if (password.length < 8 || password.length > 128) return fail(400, "الباسورد لازم يكون من 8 إلى 128 حرفًا.");
