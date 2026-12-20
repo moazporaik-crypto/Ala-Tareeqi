@@ -260,7 +260,11 @@ export async function handleManage(request, env, url, h, uid) {
       env.DB.prepare("SELECT COALESCE(SUM(CASE WHEN status='completed' AND date(updated_at)=date('now') THEN price_egp ELSE 0 END),0) AS fares_today, COALESCE(SUM(CASE WHEN status='completed' AND date(updated_at)=date('now') THEN price_egp ELSE 0 END),0) AS gross_today FROM trips").first(),
       env.DB.prepare("SELECT (SELECT COUNT(*) FROM rider_wallet_topups WHERE status='pending') AS topups, (SELECT COUNT(*) FROM wallet_withdrawals WHERE status='pending') AS withdrawals, (SELECT COUNT(*) FROM rider_support_tickets WHERE status IN ('open','in_progress')) AS rider_tickets").first()
     ]);
-    return json({ trips: trips || {}, captains: captains || {}, riders: riders || {}, finance: finance || {}, queues: queues || {} });
+    return json({
+      trips: trips || {}, captains: captains || {}, riders: riders || {},
+      finance: finance || {}, queues: queues || {},
+      generated_at: new Date().toISOString()
+    });
   }
 
   // ===== متابعة الرحلات والعمليات النشطة =====
