@@ -118,28 +118,24 @@
   resumeTripButton.id = "t-resume-trip";
   resumeTripButton.type = "button";
   resumeTripButton.hidden = true;
-  resumeTripButton.style.cssText = "position:fixed;z-index:44;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:16px;right:16px;max-width:408px;margin:0 auto;box-shadow:0 4px 18px #0003";
+  resumeTripButton.style.cssText = "position:fixed;z-index:44;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:14px;right:14px;max-width:408px;margin:0 auto;box-shadow:0 4px 18px #0003";
   document.body.appendChild(resumeTripButton);
-  var tripId = null, timer = null, paymentAcknowledgedTripId = null;
+  var tripId = null, timer = null, paymentAcknowledgedTripId = null, panelMinimized = false;
 
   function stopPoll() { if (timer) { clearInterval(timer); timer = null; } }
-  function closePanel() {
-    stopPoll();
+  function closePanel() { stopPoll(); panel.hidden = true; resumeTripButton.hidden = true; tripId = null; panelMinimized = false; }
+  function minimizePanel() {
+    if (!tripId) return;
+    panelMinimized = true;
     panel.hidden = true;
-    resumeTripButton.hidden = true;
-    tripId = null;
-  }
-  function minimizeTripPanel() {
-    panel.hidden = true;
-    resumeTripButton.hidden = !tripId;
-    stopPoll();
+    resumeTripButton.hidden = false;
   }
   resumeTripButton.onclick = function () {
-    if (!tripId) { resumeActive(); return; }
+    panelMinimized = false;
     panel.hidden = false;
     resumeTripButton.hidden = true;
     refresh();
-    if (!timer) timer = setInterval(refresh, 4000);
+    if (tripId && !timer) timer = setInterval(refresh, 4000);
   };
   function refresh() {
     if (!tripId) return;
@@ -151,12 +147,18 @@
 
   function renderTrip(t) {
     tripId = t.id;
-    panel.hidden = false;
-    resumeTripButton.hidden = true;
+    panel.hidden = panelMinimized;
+    resumeTripButton.hidden = !panelMinimized;
     panel.classList.toggle("t-is-picker", t.status === "requested" && !t.rider_approved);
     $("t-head").textContent = (t.status === "accepted" && t.captain_arrived) ? "الكابتن وصل لمكانك" : (HEAD[t.status] || "");
     var b = $("t-body");
     b.textContent = "";
+    if (t.status === "requested" || t.status === "accepted" || t.status === "ongoing") {
+      var minimize = el("button", "t-btn alt", "العودة للرئيسية دون إلغاء الرحلة");
+      minimize.type = "button";
+      minimize.onclick = minimizePanel;
+      b.appendChild(minimize);
+    }
     if (t.status === "requested" && !t.rider_approved) {
       var pickerMap = el("div", "t-picker-map");
       b.appendChild(pickerMap);
@@ -272,12 +274,42 @@
       if (window.AlaTripMap) window.AlaTripMap.mount(mapBox, t, {stage: t.status === "ongoing" ? "trip" : (t.captain_arrived ? "preview" : "pickup"), driverLocation: t.captain_location});
     }
     if (t.captain) {
-      var w = el("div", "t-who");
-      w.appendChild(el("b", null, "الكابتن: " + t.captain.full_name));
-      w.appendChild(el("span", null, (t.captain.car_model || "") + " · " + (t.captain.car_plate || "")));
-      b.appendChild(w);
-      var call1 = phoneLink(t.captain.phone, "اتصل بالكابتن");
-      if (call1) b.appendChild(call1);
+      var c = t.captain;
+      var profile = el("section", "t-captain-profile");
+      profile.style.cssText = "border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0;background:var(--card)";
+      var summary = el("button", "t-captain-summary");
+      summary.type = "button";
+      summary.style.cssText = "display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:right;font:inherit;cursor:pointer";
+      var avatar = el("div", "t-captain-avatar", (c.full_name || "ك").trim().charAt(0));
+      avatar.style.cssText = "width:66px;height:66px;min-width:66px;border-radius:50%;display:grid;place-items:center;background:var(--gl);color:var(--g);font-size:25px;font-weight:900;overflow:hidden";
+      var summaryInfo = el("div");
+      summaryInfo.style.cssText = "flex:1;min-width:0";
+      summaryInfo.appendChild(el("b", null, c.full_name || "كابتن على طريقي"));
+      summaryInfo.appendChild(el("div", null, "⭐ " + (c.rating_avg || "جديد") + " · " + (c.rating_count || 0) + " تقييم"));
+      summaryInfo.appendChild(el("small", null, (c.car_model || "السيارة") + " · لوحة " + (c.car_plate || "غير متاحة")));
+      summary.appendChild(avatar); summary.appendChild(summaryInfo); summary.appendChild(el("b", null, "التفاصيل ⌄"));
+      profile.appendChild(summary);
+      var details = el("div", "t-captain-details");
+      details.hidden = true;
+      details.style.cssText = "border-top:1px solid var(--line);margin-top:12px;padding-top:12px;line-height:2";
+      details.appendChild(el("div", null, "اسم الكابتن: " + (c.full_name || "غير متاح")));
+      details.appendChild(el("div", null, "موديل السيارة: " + (c.car_model || "غير مسجل")));
+      details.appendChild(el("div", null, "رقم اللوحة: " + (c.car_plate || "غير مسجل")));
+      details.appendChild(el("div", null, "التقييم: " + (c.rating_avg || "لا يوجد تقييم بعد")));
+      details.appendChild(el("div", null, "عدد التقييمات: " + (c.rating_count || 0)));
+      var call1 = phoneLink(c.phone, "اتصل بالكابتن");
+      if (call1) details.appendChild(call1);
+      var photo = el("img");
+      photo.alt = "الصورة الشخصية للكابتن";
+      photo.style.cssText = "display:block;width:96px;height:96px;object-fit:cover;border-radius:50%;margin:10px auto";
+      fetch("/api/trips/" + encodeURIComponent(t.id) + "/captain-photo", {headers:{authorization:"Bearer " + (tok() || "")}})
+        .then(function(r){if(!r.ok) return null;return r.blob();})
+        .then(function(blob){if(!blob || !/^image\/(jpeg|png|webp)$/.test(blob.type)) return;var u=URL.createObjectURL(blob);photo.onload=function(){URL.revokeObjectURL(u);};photo.src=u;avatar.textContent="";avatar.appendChild(photo.cloneNode());})
+        .catch(function(){});
+      details.appendChild(photo);
+      summary.onclick = function(){details.hidden = !details.hidden;};
+      profile.appendChild(details);
+      b.appendChild(profile);
     }
     var er = el("p", "t-err");
     er.setAttribute("role", "alert");
@@ -291,19 +323,9 @@
           .catch(function (ex) { er.textContent = ex.message; cancel.disabled = false; refresh(); });
       };
       b.appendChild(cancel);
-      if (t.status === "accepted") {
-        var leaveAccepted = el("button", "t-btn alt", "العودة للرئيسية بدون إلغاء الرحلة");
-        leaveAccepted.type = "button";
-        leaveAccepted.onclick = minimizeTripPanel;
-        b.appendChild(leaveAccepted);
-      }
       b.appendChild(er);
       if (!timer) timer = setInterval(refresh, 4000);
     } else if (t.status === "ongoing") {
-      var leaveOngoing = el("button", "t-btn alt", "الخروج للشاشة الرئيسية (الرحلة مستمرة)");
-      leaveOngoing.type = "button";
-      leaveOngoing.onclick = minimizeTripPanel;
-      b.appendChild(leaveOngoing);
       if (!timer) timer = setInterval(refresh, 4000);
     } else {
       stopPoll();
