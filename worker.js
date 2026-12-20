@@ -2,6 +2,8 @@
 
 const enc = new TextEncoder();
 const TOKEN_DAYS = 7;
+const LOGIN_WINDOW_MINUTES = 15;
+const LOGIN_MAX_FAILURES = 8;
 const PBKDF2_ITERATIONS = 100000; // أقصى قيمة بتسمح بها Workers
 
 const b64u = (buf) =>
@@ -62,6 +64,25 @@ async function verifyToken(token, secret) {
   }
 }
 
+async function createSession(env, userId) {
+  const sid = crypto.randomUUID();
+  const exp = Math.floor(Date.now() / 1000) + TOKEN_DAYS * 86400;
+  await env.DB.prepare("INSERT INTO auth_sessions (id,user_id,expires_at) VALUES (?,?,datetime('now', ?))")
+    .bind(sid, userId, "+" + TOKEN_DAYS + " days").run();
+  const token = await signToken({ sub: userId, sid, exp }, env.JWT_SECRET);
+  return token;
+}
+
+async function sessionPayload(request, env) {
+  const auth = request.headers.get("authorization") || "";
+  const payload = await verifyToken(auth.replace(/^Bearer\s+/i, ""), env.JWT_SECRET);
+  if (!payload || !payload.sid) return null;
+  const session = await env.DB.prepare(
+    "SELECT id FROM auth_sessions WHERE id=? AND user_id=? AND revoked_at IS NULL AND expires_at > datetime('now')"
+  ).bind(payload.sid, payload.sub).first();
+  return session ? payload : null;
+}
+
 async function readJson(request) {
   try {
     return await request.json();
@@ -96,7 +117,7 @@ async function register(request, env) {
     throw e;
   }
 
-  const token = await signToken({ sub: id, exp: Math.floor(Date.now() / 1000) + TOKEN_DAYS * 86400 }, env.JWT_SECRET);
+  const token = await createSession(env, id);
   return json({ token, user: { id, username, full_name: fullName, phone } }, 201);
 }
 
@@ -105,6 +126,13 @@ async function login(request, env) {
   if (!b) return fail(400, "البيانات مش مفهومة.");
   const username = String(b.username || "").trim().toLowerCase();
   const password = String(b.password || "");
+  const ip = String(request.headers.get("CF-Connecting-IP") || "unknown").slice(0, 64);
+  const attempts = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM login_failures WHERE username=? AND ip=? AND created_at >= datetime('now', ?)"
+  ).bind(username, ip, "-" + LOGIN_WINDOW_MINUTES + " minutes").first();
+  if (Number(attempts?.n || 0) >= LOGIN_MAX_FAILURES) {
+    return fail(429, "محاولات دخول كتير. استنى 15 دقيقة وجرب تاني.");
+  }
 
   const row = await env.DB.prepare(
     "SELECT id, username, password_hash, password_salt, full_name, phone, is_admin FROM users WHERE username = ?"
@@ -113,9 +141,12 @@ async function login(request, env) {
   // بنحسب الهاش حتى لو اليوزر مش موجود عشان زمن الرد ما يكشفش وجوده
   const salt = row ? fromB64u(row.password_salt) : new Uint8Array(16);
   const hash = await hashPassword(password, salt);
-  if (!row || !safeEqual(hash, fromB64u(row.password_hash))) return fail(401, "اليوزر أو الباسورد غلط.");
-
-  const token = await signToken({ sub: row.id, exp: Math.floor(Date.now() / 1000) + TOKEN_DAYS * 86400 }, env.JWT_SECRET);
+  if (!row || !safeEqual(hash, fromB64u(row.password_hash))) {
+    await env.DB.prepare("INSERT INTO login_failures (username,ip) VALUES (?,?)").bind(username, ip).run();
+    return fail(401, "اليوزر أو الباسورد غلط.");
+  }
+  await env.DB.prepare("DELETE FROM login_failures WHERE username=? AND ip=?").bind(username, ip).run();
+  const token = await createSession(env, row.id);
   return json({
     token,
     user: { id: row.id, username: row.username, full_name: row.full_name, phone: row.phone, is_admin: !!row.is_admin },
@@ -123,8 +154,7 @@ async function login(request, env) {
 }
 
 async function me(request, env) {
-  const auth = request.headers.get("authorization") || "";
-  const payload = await verifyToken(auth.replace(/^Bearer\s+/i, ""), env.JWT_SECRET);
+  const payload = await sessionPayload(request, env);
   if (!payload) return fail(401, "سجّل دخول الأول.");
 
   const user = await env.DB.prepare(
@@ -144,8 +174,7 @@ const DOC_TYPES = ["photo", "id_card", "driver_license", "car_license", "car_fro
 const MAX_DOC_BYTES = 600 * 1024;
 
 async function authUserId(request, env) {
-  const auth = request.headers.get("authorization") || "";
-  const payload = await verifyToken(auth.replace(/^Bearer\s+/i, ""), env.JWT_SECRET);
+  const payload = await sessionPayload(request, env);
   if (!payload) return null;
   const u = await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(payload.sub).first();
   return u ? u.id : null;
@@ -343,6 +372,11 @@ export default {
     try {
       if (route === "POST /api/register") return await register(request, env);
       if (route === "POST /api/login") return await login(request, env);
+      if (route === "POST /api/logout") {
+        const payload = await sessionPayload(request, env);
+        if (payload) await env.DB.prepare("UPDATE auth_sessions SET revoked_at=datetime('now') WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(payload.sid, payload.sub).run();
+        return json({ ok: true });
+      }
       if (route === "GET /api/me") return await me(request, env);
       if (route === "POST /api/captain/profile") return await captainProfile(request, env);
       if (route === "GET /api/captain/photo") return await captainPhoto(request, env);
