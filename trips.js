@@ -602,7 +602,7 @@ export async function handleTrips(request, env, url, h) {
       "SELECT t.id, t.status, t.pickup_text, t.pickup_lat, t.pickup_lng, t.dest_text, t.dest_lat, t.dest_lng, t.car_type, t.price_egp, t.distance_km, t.rating, t.created_at, t.updated_at, " +
       "CASE WHEN t.status = 'completed' THEN u.full_name END AS captain_name " +
       "FROM trips t LEFT JOIN users u ON u.id = t.captain_id " +
-      "WHERE t.rider_id = ? AND t.status IN ('completed','cancelled') " +
+      "WHERE t.rider_id = ? AND t.status IN ('requested','accepted','ongoing','completed','cancelled') " +
       "ORDER BY t.created_at DESC LIMIT 30"
     ).bind(uid).all();
 
