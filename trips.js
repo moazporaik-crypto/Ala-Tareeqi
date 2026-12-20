@@ -88,7 +88,7 @@ async function quote(pl, pg, dl, dg, pricing) {
 // يعيد قائمة الكباتن المتاحين للراكب ليختار بنفسه قبل إرسال الطلب.
 async function listTripCandidates(env, tripId) {
   const trip = await env.DB.prepare(
-    "SELECT id, pickup_lat, pickup_lng, distance_km, status FROM trips WHERE id = ?"
+    "SELECT id, pickup_lat, pickup_lng, distance_km, status, car_type FROM trips WHERE id = ?"
   ).bind(tripId).first();
   if (!trip || trip.status !== "requested") return [];
   const pl = Number(trip.pickup_lat), pg = Number(trip.pickup_lng);
@@ -100,10 +100,10 @@ async function listTripCandidates(env, tripId) {
     "FROM captain_profiles cp JOIN users u ON u.id = cp.user_id " +
     "WHERE cp.status = 'approved' AND cp.is_online = 1 AND cp.captain_lat IS NOT NULL AND cp.captain_lng IS NOT NULL " +
     "AND cp.location_updated_at >= datetime('now', '-2 minutes') " +
-    "AND cp.car_class IN ('economy','vip','family','scooter') " +
+    "AND cp.car_class IN ('economy','vip','family','scooter') AND cp.car_class = ? " +
     "AND NOT EXISTS (SELECT 1 FROM trips busy WHERE busy.captain_id = cp.user_id AND busy.status IN ('accepted','ongoing')) " +
     "AND NOT EXISTS (SELECT 1 FROM trip_declines d WHERE d.trip_id = ? AND d.captain_id = cp.user_id)"
-  ).bind(tripId).all();
+  ).bind(trip.car_type || "economy", tripId).all();
   const pricing = await getPricing(env);
   const commissionPct = await getCommission(env);
   return (rows.results || []).map(c => {
@@ -126,7 +126,7 @@ async function listTripCandidates(env, tripId) {
 // يوجه الطلب إلى أقرب كابتن متاح، مع احترام نطاق الاستقبال الذي حدده الكابتن.
 async function dispatchNext(env, tripId) {
   const trip = await env.DB.prepare(
-    "SELECT id, rider_id, pickup_lat, pickup_lng, distance_km, status, dispatch_captain_id, dispatch_expires_at " +
+    "SELECT id, rider_id, pickup_lat, pickup_lng, distance_km, car_type, status, dispatch_captain_id, dispatch_expires_at " +
     "FROM trips WHERE id = ?"
   ).bind(tripId).first();
   if (!trip || trip.status !== "requested") return null;
@@ -153,10 +153,10 @@ async function dispatchNext(env, tripId) {
     "FROM captain_profiles cp WHERE cp.status = 'approved' AND cp.is_online = 1 " +
     "AND cp.captain_lat IS NOT NULL AND cp.captain_lng IS NOT NULL " +
     "AND cp.location_updated_at >= datetime('now', '-2 minutes') " +
-    "AND cp.car_class IN ('economy','vip','family','scooter') " +
+    "AND cp.car_class IN ('economy','vip','family','scooter') AND cp.car_class = ? " +
     "AND NOT EXISTS (SELECT 1 FROM trips busy WHERE busy.captain_id = cp.user_id AND busy.status IN ('accepted','ongoing')) " +
     "AND NOT EXISTS (SELECT 1 FROM trip_declines d WHERE d.trip_id = ? AND d.captain_id = cp.user_id)"
-  ).bind(tripId).all();
+  ).bind(trip.car_type || "economy", tripId).all();
 
   const pl = Number(trip.pickup_lat), pg = Number(trip.pickup_lng);
   if (!Number.isFinite(pl) || !Number.isFinite(pg)) return null;
@@ -305,8 +305,8 @@ export async function handleTrips(request, env, url, h) {
       const balance = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS balance FROM wallet_ledger WHERE user_id = ?").bind(uid).first();
       const totals = await env.DB.prepare("SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END),0) AS credits, COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END),0) AS debits FROM wallet_ledger WHERE user_id = ?").bind(uid).first();
       const rows = await env.DB.prepare("SELECT id, amount, type, note, created_at FROM wallet_ledger WHERE user_id = ? ORDER BY id DESC LIMIT 100").bind(uid).all();
-      const pending = await env.DB.prepare("SELECT id, amount, channel, reference, status, created_at FROM rider_wallet_topups WHERE user_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 10").bind(uid).all();
-      return json({ balance: round2(balance?.balance || 0), credits: round2(totals?.credits || 0), debits: round2(totals?.debits || 0), movements: rows.results || [], pending_topups: pending.results || [] });
+      const pending = await env.DB.prepare("SELECT id, amount, channel, reference, status, review_note, created_at FROM rider_wallet_topups WHERE user_id = ? ORDER BY created_at DESC LIMIT 20").bind(uid).all();
+      return json({ balance: round2(balance?.balance || 0), credits: round2(totals?.credits || 0), debits: round2(totals?.debits || 0), movements: rows.results || [], topup_requests: pending.results || [], pending_topups: (pending.results || []).filter(x => x.status === "pending") });
     }
     return fail(405, "طريقة الطلب غير مدعومة.");
   }
@@ -616,6 +616,8 @@ export async function handleTrips(request, env, url, h) {
     const pickup = String(b.pickup_text || "").trim();
     const dest = String(b.dest_text || "").trim();
     const paymentMethod = String(b.payment_method || "cash");
+    const requestedCarType = String(b.car_type || "economy");
+    if (!Object.prototype.hasOwnProperty.call(CLASSES, requestedCarType)) return fail(400, "فئة السيارة المختارة غير صحيحة.");
     if (!["cash", "wallet"].includes(paymentMethod)) return fail(400, "وسيلة الدفع غير مدعومة.");
 
     if (pickup.length < 2 || pickup.length > 120 ||
@@ -633,13 +635,13 @@ export async function handleTrips(request, env, url, h) {
 
     const km = q.distance_km;
     const id = crypto.randomUUID();
-    // قيمة مبدئية مؤقتة؛ يتم استبدال الفئة والسعر فور اختيار أقرب كابتن فعلي.
-    const initialPrice = q.prices.economy;
+    // تثبيت الفئة التي اختارها الراكب، ويعاد حساب السعر النهائي من بيانات السيرفر عند اختيار الكابتن.
+    const initialPrice = q.prices[requestedCarType];
     const r = await env.DB.prepare(
       "INSERT INTO trips (id, rider_id, pickup_text, pickup_lat, pickup_lng, dest_text, dest_lat, dest_lng, car_type, price_egp, distance_km, duration_minutes, payment_method) " +
-      "SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'economy', ?, ?, ?, ? " +
+      "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? " +
       "WHERE NOT EXISTS (SELECT 1 FROM trips WHERE rider_id = ? AND status IN " + ACTIVE_RIDER + ")"
-    ).bind(id, uid, pickup, pl, pg, dest, dl, dg, initialPrice, km, q.minutes, paymentMethod, uid).run();
+    ).bind(id, uid, pickup, pl, pg, dest, dl, dg, requestedCarType, initialPrice, km, q.minutes, paymentMethod, uid).run();
 
     if (!r.meta.changes) return fail(409, "عندك رحلة شغالة بالفعل.");
     return json({ trip: await tripFor(env, id, uid) }, 201);
