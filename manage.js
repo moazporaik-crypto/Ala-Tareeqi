@@ -71,7 +71,8 @@ export async function handleManage(request, env, url, h, uid) {
       }
     }
     if (commission !== null) await setSetting(env, "commission_pct", commission);
-    if (pricing !== null) await setSetting(env, "pricing", JSON.stringify(pricing));\n    await audit(env,uid,"pricing_update","settings","pricing",{commission_pct:commission,pricing:!!pricing});
+    if (pricing !== null) await setSetting(env, "pricing", JSON.stringify(pricing));
+    await audit(env,uid,"pricing_update","settings","pricing",{commission_pct:commission,pricing:!!pricing});
     return json({ ok: true, commission_pct: await getCommission(env), pricing: await getPricing(env) });
   }
 
@@ -237,7 +238,8 @@ export async function handleManage(request, env, url, h, uid) {
     ).bind(m[1], amount, kind, note || null, uid).run();
     const bal = await env.DB.prepare("SELECT COALESCE(SUM(amount), 0) AS balance FROM wallet_ledger WHERE user_id = ?").bind(m[1]).first();
     const title = kind === "payment" ? "تم تسجيل دفعة في محفظتك" : kind === "bonus" ? "مكافأة في محفظتك 🎁" : "تعديل على محفظتك";
-    await notify(env, m[1], title, (amount > 0 ? "+" : "") + amount + " جنيه" + (note ? " — " + note : ""));\n    await audit(env,uid,"captain_wallet_entry","captain",m[1],{kind,amount,note});
+    await notify(env, m[1], title, (amount > 0 ? "+" : "") + amount + " جنيه" + (note ? " — " + note : ""));
+    await audit(env,uid,"captain_wallet_entry","captain",m[1],{kind,amount,note});
     return json({ ok: true, balance: round2(bal.balance) });
   }
 
