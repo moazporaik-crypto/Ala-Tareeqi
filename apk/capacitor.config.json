@@ -1,0 +1,7 @@
+{
+  "appId": "com.alatareeqi.captain",
+  "appName": "على طريقي كابتن",
+  "webDir": "www",
+  "server": { "url": "__SITE_URL__", "cleartext": false },
+  "android": { "allowMixedContent": false }
+}
