@@ -142,6 +142,10 @@
   }
 
   function doLogout() {
+    var activeToken = lsGet(TK);
+    if (activeToken) {
+      try { fetch("/api/logout", { method: "POST", headers: { authorization: "Bearer " + activeToken } }); } catch (e) {}
+    }
     lsDel(TK);
     lsDel(RK);
     current = null;
